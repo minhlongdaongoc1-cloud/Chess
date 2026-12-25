@@ -9,10 +9,10 @@ Phim không chính thức, không do Nature's Way làm hay duyệt. Tên, logo v
 ```bash
 ../setup.sh                                                          # thư viện, soundfont, font chữ, giọng đọc, logo (Ubuntu/Debian)
 NHAC_KHO=out/kho ../.venv/bin/python music.py out                    # nhạc: out/moc.wav, và khẩu hình giong.npz
-../.venv/bin/python render.py --work work --audio out/moc.wav --mbps 24 -o moc.mp4
+../.venv/bin/python render.py --work work --audio out/moc.wav --mbps 21 --x264 chroma-qp-offset=-4:no-dct-decimate=1 -o moc.mp4
 ```
 
-Trên máy 4 nhân, bản 1080p60 mất khoảng 55 phút để vẽ. Sửa một cảnh thì chỉ cần vẽ lại đoạn đó, ví dụ `--only 26.4-27.5`.
+Trên máy 4 nhân, bản 1080p60 mất khoảng một giờ để vẽ và 6 phút để nén. Sửa một cảnh thì chỉ cần vẽ lại đoạn đó, ví dụ `--only 26.4-27.5`.
 
 Xem nhanh vài khung hình: `../.venv/bin/python xem.py -s .5 -o xem.png 2.9 8.6 26.5`
 

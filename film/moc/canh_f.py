@@ -172,7 +172,7 @@ def cai_cay(f, t, sh):
 
 
 def dong_chu(f, t, sh):
-    ds, _ = B.chu()
+    ds, (c, _, _) = B.chu()
     for i, (g, (Q, I), b) in enumerate(ds):
         t0 = LOGO + .02 + i * S16 / 2
         if t < t0:
@@ -185,7 +185,13 @@ def dong_chu(f, t, sh):
         k = float(spr(t - t0, 3.3, .36))
         if k < .03:
             continue
-        f.add(g.fur(P=xf(t, g.P), V=xf(t + sh / 2, g.P) - xf(t - sh / 2, g.P), g=min(k, 1.0), ks=.07, ks2=.12, gloss=26.0, tt=.15, root=.7))
+        dai, mau, sang = min(k, 1.0), None, None
+        if t > KET:                                                       # hạt vừa chạm chỗ, một vòng lông vàng lan ra hai đầu dòng chữ
+            w = t - KET - .078 * np.abs(g.P[:, 0] - c[0])
+            v = np.where(w > 0, np.exp(-((w - .050) / .038) ** 2), 0)
+            dai, sang, v = 1 + 2.1 * v, .35 * v, v[:, None] ** .7
+            mau = g.C0 * (1 - v) + lin("#E88A00") * v, g.C1 * (1 - v) + lin("#FFD21E") * v
+        f.add(g.fur(P=xf(t, g.P), V=xf(t + sh / 2, g.P) - xf(t - sh / 2, g.P), g=dai, color=mau, glow=sang, ks=.07, ks2=.12, gloss=26.0, tt=.15, root=.7))
         f.add(Mesh(xf(t, Q), I, lin("#0C0C0D"), sheen=.10, spec=.03, wrap=.4, occ=1.0))
 
 
@@ -198,7 +204,7 @@ def hat(q):
     u = cl((q - b) / (KET - b))
     y = mix(p0[1], c[1], u * u)
     e = -.34 * float(ring(q - KET, 5.0, .10)) + .22 * float(cl(u * 1.4) * (u < 1)) + .06 * float(ring(q - a, 5, .12))
-    s = cao / 1.45 * k
+    s = cao / 1.45 * k * mix(1.0, 1.22, float(ss(u)))
     R, o = H.moved(s * .78 * (1 - e * .5), s * (1 + e), x=mix(p0[0], c[0], u), y=y - (s * .72 * (1 - (1 + e)) * .0), z=mix(.25, .10, u), rz=.5 * (1 - u) * np.sin(q * 9) * .4)
     return R, o
 
@@ -285,7 +291,7 @@ def draw(t, sh, W, Ht):
                 return R * z, o * [1, z, 1]
             f.add(H.seed(xh, t, sh, glow=.12))
     if t > HAT[0]:
-        f.add(H.seed(hat, t, sh, glow=.55, color="#FFA914"))
+        f.add(H.seed(hat, t, sh, glow=.30, color="#FF9A00"))
     f.build()
     hz = cam.cy + cam.f * np.tan(np.arcsin(np.clip(cam.M[2, 1], -1, 1)))
     if k < 1:

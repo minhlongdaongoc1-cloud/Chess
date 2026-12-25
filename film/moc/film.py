@@ -9,6 +9,9 @@ from nhip import *
 
 CUTS = [(0, "canh_a"), (NHAY1, "canh_b"), (TRAI, "canh_c"), (DONG, "canh_d"), (NHAY2, "canh_e"), (T(13, 3), "canh_f")]
 
+NHAP = round(DONG * FPS)                                                   # hai khung cuối của cú lao xuống Việt Nam hoà vào cánh đồng
+HOA = {NHAP - 2: .30, NHAP - 1: .66}
+
 
 def scene(t):
     return importlib.import_module([m for a, m in CUTS if t >= a - 1e-6][-1])
@@ -20,6 +23,10 @@ class Phim:
         s.lop = chu.Lop(s.W, s.H)
 
     def frame(s, f, n=0):
+        im, a = s.canh(f, n), HOA.get(f, 0)
+        return im if not a else (im * (1 - a) + s.canh(NHAP, n) * a + .5).astype(np.uint8)
+
+    def canh(s, f, n=0):
         t, sh = f / FPS, .5 / FPS
         m = scene(t)
         if n:
