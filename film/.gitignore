@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+fonts/
+out/
+work/
+px.so
+*.mp4
+*.png
