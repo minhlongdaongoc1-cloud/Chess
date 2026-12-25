@@ -74,7 +74,8 @@ RB = .062
 
 
 def draw(c, t):
-    c.clear(col(INK))
+    # khi đĩa đã trùm kín khung, nền lộ qua kẽ chấm ngả sang đất nung tối: còn thấy hạt mà không thành sọc sáng tối gắt
+    c.clear(col(mix(INK, CLAY, GAP * ss(ramp(t, FADE[0] + .03, FADE[0] + .17)) if t < T_HUSH else 0)))
     if t >= T_HUSH:
         return hush(c, t)
     s = EN.CUR.s
@@ -109,6 +110,7 @@ def draw(c, t):
 
 
 FADE = (18.55, 18.85, .65)                                # từ giây, đến giây, mức tan
+GAP = .62                                                 # nền ngả sang màu đất nung bao nhiêu
 
 
 @lru_cache(None)
@@ -208,7 +210,8 @@ def look(t):
     if t >= T_HUSH:
         return dict(paper=0, bloom=.08, vig=0)
     k = ss(ramp(t, T_IN, T0F + .1))
-    return dict(paper=lerp(.004, .002, k), bloom=lerp(.07, .09, k), bloom_sigma=lerp(10, 12, k), halo=.05 * k, halo_sigma=70, vig=lerp(.05, .16, k))
+    return dict(paper=lerp(.004, .002, k), bloom=lerp(.07, .09, k), bloom_sigma=lerp(10, 12, k), halo=.05 * k, halo_sigma=70,
+                vig=lerp(.05, .16, k) + .20 * ss(ramp(t, FADE[0], T_HUSH)))   # càng lao sâu rìa khung càng tối
 
 
 def samples(t):
