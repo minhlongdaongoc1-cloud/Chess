@@ -5,7 +5,12 @@ out/
 work/
 px.so
 liblac.so
+liblong.so
 *.npy
 *.npz
 *.mp4
 *.png
+!moc/dat.png
+!moc/giong.npz
+moc/logo/
+moc/giong/

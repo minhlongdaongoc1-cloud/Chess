@@ -6,9 +6,10 @@ cd "$(dirname "$0")"
 sudo=; [ "$(id -u)" = 0 ] || sudo=sudo
 $sudo apt-get install -y -q ffmpeg fluidsynth musescore-general-soundfont-lossless libegl1 libgl1 g++ python3-venv
 [ -d .venv ] || python3 -m venv .venv
-.venv/bin/pip install -q numpy scipy numba opencv-python-headless skia-python==144.1 uharfbuzz soundfile mido pedalboard pyloudnorm
+.venv/bin/pip install -q numpy scipy numba opencv-python-headless skia-python==144.1 uharfbuzz soundfile mido pedalboard pyloudnorm scikit-image pyworld 'piper-tts[alignment]'
 g++ -O3 -march=native -ffast-math -fopenmp -shared -fPIC px.cpp -o px.so
 g++ -O3 -march=native -ffast-math -fopenmp -shared -fPIC go/lac.cpp -o go/liblac.so
+g++ -O3 -march=native -ffast-math -fopenmp -shared -fPIC moc/long.cpp -o moc/liblong.so
 
 mkdir -p fonts
 get() { # tên file, truy vấn Google Fonts (tất cả theo giấy phép OFL)
@@ -31,4 +32,16 @@ get AlfaSlab           "Alfa+Slab+One"
 get BigShoulders-900   "Big+Shoulders+Display:wght@900"
 get Dela               "Dela+Gothic+One"
 get Josefin-700        "Josefin+Sans:wght@700"
+get Bricolage-800      "Bricolage+Grotesque:opsz,wdth,wght@96,100,800"
+get Bricolage-600      "Bricolage+Grotesque:opsz,wdth,wght@24,100,600"
 ls fonts/*.ttf | wc -l
+
+# Phim "Mọc": giọng đọc (Piper vais1000, CC BY 4.0) và logo lấy từ trang của hãng; không để trong kho mã
+mkdir -p moc/giong moc/logo
+tai() { [ -s "$1" ] || curl -fsSL -m 180 -o "$1" "$2"; }
+for d in onnx onnx.json; do
+  tai "moc/giong/vi_VN-vais1000-medium.$d" "https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium/vi_VN-vais1000-medium.$d"
+done
+tai moc/logo/chu.png "https://www.naturesway.com.au/media/wysiwyg/naturesway/2026/naturesway-footer-logo.png"
+tai moc/logo/bia.jpg "https://natureswayvietnam.vn/images/banners/original/natures-way-1676026095.jpg"
+.venv/bin/python -c "import cv2; cv2.imwrite('moc/logo/bieu_tuong.png', cv2.imread('moc/logo/bia.jpg')[36:216, 1088:1562])"
