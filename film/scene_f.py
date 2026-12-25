@@ -15,6 +15,7 @@ FL = 1600.0
 #        độ sâu, nghiêng, cao,  tốc độ xoáy
 LV = [(.16, 63, 1.95, .10), (.38, 56, 2.05, .17), (.72, 46, 2.22, .30), (1.15, 34, 2.45, .52), (1.95, 17, 2.62, 1.05)]
 DIVE = TE[4] + .18
+WIND = 1.6                                                  # lượng xoáy thêm khi lao xuống đáy
 T_IN = T0F - .36                                            # mặt đĩa bắt đầu nghiêng; trước đó còn là cảnh E
 
 
@@ -43,7 +44,7 @@ def state(t):
     for i, (x, row) in enumerate(zip(TE, LV)):
         d = max(0, min(t, TE[i + 1] if i < 4 else 99) - x)
         sw += row[3] * d
-    sw += 2.2 * g ** 2
+    sw += WIND * g ** 2
     cx = W / 2 + 285 * tilt * (1 - sss(ramp(t, DIVE - .1, DIVE + .5)))
     cy = H / 2 + (80 * tilt - 95 * ss(ramp(t, TE[1], TE[4]))) * (1 - g)
     return A, beta, D, sw, cx, cy, g
@@ -107,14 +108,30 @@ def draw(c, t):
     slider(c, t)
 
 
+FADE = (18.55, 18.85, .65)                                # từ giây, đến giây, mức tan
+
+
+@lru_cache(None)
+def _plain():
+    """Màu các chấm khi chữ trắng đã tan hết vào mặt đĩa."""
+    c = E5.data()["c6"]
+    white = c[:, 2] > .3
+    p = c.copy()
+    p[white] = np.median(c[~white][::50], 0)
+    return p
+
+
 def _dots(t, s, M, A, eps, sw, hits, ph, q, g):
     D, R = E5.data(), EN.CUR
+    # lao xuống đáy: chữ trắng tan dần vào nền, nếu để nguyên thì vệt trắng quét qua khung như đèn chớp
+    k = FADE[2] * ss(ramp(t, *FADE[:2]))
+    col6 = D["c6"] if k <= 0 else D["c6"] + (_plain() - D["c6"]) * np.float32(k)
     f = Field(cx=0, cy=0, R=FL * s, u=9.0, r0=1, r1=E5.rho(6), mode=1, m=(ctypes.c_float * 12)(*M.reshape(-1).tolist()),
               spin=0, swirl=-sw, A=A, eps=eps, rip=.022 * hits * (1 - g), ripk=26, ripw=ph,
               focus=1 / max(.2, q[2]), coc=.0034 * ramp(t, T0F - .2, T0F + .1) * (1 - .6 * g), fog0=lerp(3.25, 2.6, ramp(t, T0F - .2, T0F + .3)) + g, fog1=6.5, alpha=1,
               deep=.30 * ramp(t, T0F, TE[3]) * (1 - g), lit=.85 * ramp(t, T0F, TE[1]) * (1 - .8 * g), grow=.9 * ss(ramp(t, TE[2], TE[4])),
               bg=(ctypes.c_float * 3)(*lin3(INK)), nl=len(E5.LUT), dtl=E5.LUT_DT)
-    lib().field(R.buf.ctypes.data, R.w, R.h, ctypes.byref(f), 10 ** 6, D["a6"], D["p6"], D["b6"], D["c6"], D["d6"], E5.LUT)
+    lib().field(R.buf.ctypes.data, R.w, R.h, ctypes.byref(f), 10 ** 6, D["a6"], D["p6"], D["b6"], col6, D["d6"], E5.LUT)
 
 
 # --- thanh trượt: một đường, một chấm ---------------------------------------------------
@@ -195,4 +212,4 @@ def look(t):
 
 
 def samples(t):
-    return 16 if t < T_HUSH else 14
+    return 14 if t >= T_HUSH else 40 if t > FADE[0] else 24 if t > DIVE + .3 else 16

@@ -12,7 +12,7 @@ Phim không chính thức, không do Anthropic làm hay duyệt.
 .venv/bin/python render.py --work work --audio out/score.wav -o film.mp4
 ```
 
-Trên máy 4 nhân, bản 1080p60 mất khoảng 4 phút để vẽ, chưa tính bước nén. Thêm `--scale 2` để ra bản 4K. Sửa một cảnh thì chỉ cần vẽ lại đoạn đó, ví dụ `--only 13.0-16.2`.
+Trên máy 4 nhân, bản 1080p60 mất khoảng 5 phút để vẽ, chưa tính bước nén. Thêm `--scale 2` để ra bản 4K. Sửa một cảnh thì chỉ cần vẽ lại đoạn đó, ví dụ `--only 13.0-16.2`.
 
 Xem nhanh vài khung hình: `.venv/bin/python still.py film 7.6 20.2 24.0 -o still.png`
 

@@ -100,8 +100,12 @@ LUT = np.array([spring(i * LUT_DT, 3.9, .60) for i in range(600)], np.float32)
 rho = lambda L: math.sqrt(FILLF / 10 ** L) * (1.13, .90, .95, 1, 1.03, 1.08, 1.16)[L]
 
 
+# hai lần tách đầu là cả khối lớn phải dời chỗ nên khởi động sớm vài khung (chẵn khung), để mắt thấy tách đúng phách
+START = [x - n / FPS for x, n in zip(TOKENS, (0, 5, 4, 1, 0, 0, 0))]
+
+
 def level(t):
-    return max(0, sum(t >= x for x in TOKENS) - 1)
+    return max(0, sum(t >= x for x in START) - 1)
 
 
 def paint_dots(F, L):
@@ -113,8 +117,8 @@ def paint_dots(F, L):
 
 def disc(t):
     """Tâm và độ phóng của đĩa: co giật nhẹ theo từng lần tách."""
-    k = 1 + sum(.035 * pulse(t - x, .035, .09) for x in TOKENS[1:])
-    k *= 1 - .025 * sum(ss(ramp(t, x - .07, x)) * (t < x) for x in TOKENS[1:])
+    k = 1 + sum(.035 * pulse(t - x, .035, .09) for x in START[1:])
+    k *= 1 - .025 * sum(ss(ramp(t, x - .07, x)) * (t < x) for x in START[1:])
     return W / 2, H / 2, k
 
 
@@ -126,10 +130,10 @@ def draw(c, t):
         u = t - T0E
         # quả bóng đang choán cả màn hình thì co lại thành chấm số 1
         r = RD * rho(0) * k * lerp(2.75, 1, spring(u + .012, 3.6, .72))
-        ball(c, x, y, r, flat=.72 + .28 * (1 - cl(u / .12)))
+        ball(c, x, y, r, flat=.72 + .28 * max(1 - cl(u / .12), ss(ramp(t, START[1] - .14, START[1]))))
     elif L < 4:
         # ít chấm: dùng Skia cho nét căng, có khối
-        D, u = data(), t - TOKENS[L]
+        D, u = data(), t - START[L]
         e = np.interp(u - D[f"d{L}"], np.arange(len(LUT)) * LUT_DT, LUT, left=0)
         P = D[f"a{L}"] + (D[f"p{L}"] - D[f"a{L}"]) * e[:, None]
         q = np.clip(e * 1.25, 0, 1)
@@ -140,7 +144,7 @@ def draw(c, t):
             c.drawCircle(x + P[i, 0] * RD * k, y + P[i, 1] * RD * k, r[i], fill(tuple(cs[i].tolist())))
     else:
         s = EN.CUR.s
-        paint_dots(dict(cx=x * s, cy=y * s, R=RD * k * s, u=t - TOKENS[L], r0=rho(L - 1) * RD * k * s, r1=rho(L) * RD * k * s, mode=0), L)
+        paint_dots(dict(cx=x * s, cy=y * s, R=RD * k * s, u=t - START[L], r0=rho(L - 1) * RD * k * s, r1=rho(L) * RD * k * s, mode=0), L)
     counter(c, t, L)
 
 
@@ -149,7 +153,7 @@ _f = "NewsreaderD-600"
 
 def counter(c, t, L):
     """Bộ đếm góc trái, để hai bậc đầu (chưa đủ chấm vẽ số) vẫn đọc được."""
-    u = t - TOKENS[L]
+    u = t - START[L]
     s = NUMS[L] + " token"
     a = 1 - ramp(t, TOKENS[6] - .02, TOKENS[6] + .06)
     if a <= 0:
@@ -163,5 +167,5 @@ def look(t):
 
 
 def samples(t):
-    u = min(abs(t - x) for x in TOKENS)
+    u = min(abs(t - x) for x in START)
     return 16 if u < .15 else 10

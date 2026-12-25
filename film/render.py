@@ -52,7 +52,8 @@ def encode(work, n, audio, out, crf, extra):
         + ["-vf", extra + vf, "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", str(crf), "-g", "60", "-bf", "3",
            "-aq-mode", "3", "-aq-strength", ".9", "-psy-rd", "1.0:0.15",
            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
-        + (["-c:a", "aac", "-b:a", "320k", "-ar", "48000"] if audio else []) + ["-movflags", "+faststart", out])
+        # hạ 0,4 dB vì nén AAC làm đỉnh nhô lên; giữ đỉnh thật dưới -1 dBTP
+        + (["-af", "volume=-0.4dB", "-c:a", "aac", "-b:a", "320k", "-ar", "48000"] if audio else []) + ["-movflags", "+faststart", out])
 
 
 def main():
