@@ -49,7 +49,7 @@ def encode(work, n, audio, out, crf, extra):
     vf = "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p"
     subprocess.check_call(
         ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst] + (["-i", audio] if audio else [])
-        + ["-vf", extra + vf, "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", str(crf), "-g", "60", "-bf", "3",
+        + ["-vf", extra + vf, "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", str(crf), "-g", "60", "-bf", "3", "-refs", "4",
            "-aq-mode", "3", "-aq-strength", ".9", "-psy-rd", "1.0:0.15",
            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
         # hạ 0,4 dB vì nén AAC làm đỉnh nhô lên; giữ đỉnh thật dưới -1 dBTP
