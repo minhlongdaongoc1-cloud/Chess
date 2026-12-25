@@ -3,10 +3,41 @@ chạy song song n sợi. Có thể vẽ dần như đoàn tàu lao vào ray, v�
 from engine import *
 
 
+SHARP = math.radians(20)                                    # gãy hơn mức này thì coi là góc nhọn, không phải đường cong
+MITER, ROUND = skia.Paint.kMiter_Join, skia.Paint.kRound_Join
+
+
+def corner(s, P, d1, d2):
+    """Góc gãy tại P: vị trí dọc dây, đỉnh, pháp tuyến chéo, và tan nửa góc (dương khi rẽ về phía lệch dương)."""
+    n1, n2 = np.array([-d1[1], d1[0]]), np.array([-d2[1], d2[0]])
+    k = 1 + float(n1 @ n2)
+    return s, P, (n1 + n2) / k, (d1[0] * d2[1] - d1[1] * d2[0]) / k
+
+
+def strand(p, n, s, o, corners):
+    """Sợi chạy song song đường tâm p, lệch o. Ở góc gãy, hai đoạn gặp nhau đúng một đỉnh chứ không vọt qua nhau.
+    Khi rung, độ lệch phải dịu dần về giá trị ngay tại góc; nếu không các điểm sát đỉnh chạy chéo và nét mọc gai."""
+    o = np.broadcast_to(np.asarray(o, float), (len(p),))
+    if not corners:
+        return p + n * o[:, None]
+    tip = [(s0, P, m, float(np.interp(s0, s, o)), k) for s0, P, m, k in corners]
+    for s0, _, _, o0, k in tip:
+        e = np.clip((np.abs(s - s0) - max(o0 * k, 0)) / 40, 0, 1)
+        o = o0 + (o - o0) * e * e * (3 - 2 * e)
+    q = p + n * o[:, None]
+    for s0, P, m, o0, k in tip:
+        q[np.abs(s - s0) <= max(o0 * k, 0) + .02] = P + m * o0
+    return q
+
+
 def rpoly(P, r, step=3.0):
-    """Đường gấp khúc bo góc: P các đỉnh, r bán kính (một số, hoặc danh sách cho từng đỉnh trong)."""
+    """Đường gấp khúc bo góc: P các đỉnh, r bán kính (một số, hoặc danh sách cho từng đỉnh trong; 0 là góc vuông sắc)."""
     P = [np.array(p, float) for p in P]
     r = list(r) if isinstance(r, (list, tuple)) else [r] * (len(P) - 2)
+    if 0 in r:                                              # dựng riêng từng khúc rồi nối tại đúng đỉnh
+        e = [0] + [i + 1 for i, x in enumerate(r) if x == 0] + [len(P) - 1]
+        seg = [rpoly(P[a:b + 1], r[a:b - 1], step) for a, b in zip(e[:-1], e[1:])]
+        return np.concatenate([seg[0]] + [x[1:] for x in seg[1:]])
     o, a = [P[0]], P[0]
     for i in range(1, len(P) - 1):
         d1, d2 = P[i] - P[i - 1], P[i + 1] - P[i]
@@ -56,6 +87,9 @@ class Piece:
             g[0] = g[-1] = pts[1] - pts[-2]
         g /= np.maximum(np.hypot(*g.T), 1e-9)[:, None]
         self.N = np.stack([-g[:, 1], g[:, 0]], 1)
+        d = np.diff(pts, axis=0)
+        d /= np.maximum(np.hypot(*d.T), 1e-9)[:, None]
+        self.corners = [corner(L[i], pts[i], d[i - 1], d[i]) for i in np.nonzero((d[1:] * d[:-1]).sum(1) < math.cos(SHARP))[0] + 1]
         self.split = None if split is None else self.ext + split * self.L
 
     def line(self, off, a, b, vib=None):
@@ -66,7 +100,7 @@ class Piece:
         x, y = np.interp(q, S, self.P[:, 0]), np.interp(q, S, self.P[:, 1])
         nx, ny = np.interp(q, S, self.N[:, 0]), np.interp(q, S, self.N[:, 1])
         o = off if vib is None else off + vib((q - self.ext) / self.L)
-        return np.stack([x + nx * o, y + ny * o], 1)
+        return strand(np.stack([x, y], 1), np.stack([nx, ny], 1), q, o, self.corners)
 
 
 class Glyph6:
@@ -76,6 +110,7 @@ class Glyph6:
         self.pieces, self.n, self.s, self.w = pieces, n, s, w
         self.off = [(i - (n - 1) / 2) * s for i in range(n)]
         self.cache = {}
+        self.join = MITER if any(p.corners for p in pieces) else ROUND
 
     def draw(self, c, cols, bg, k=1.0, out_=0.0, vib=0.0, t=0.0, lag=.10, scale=1.0, wk=1.0):
         """k: 0 -> 1 đoàn tàu lao vào; out_: 0 -> 1 lao ra; vib: biên độ rung (px)."""
@@ -123,7 +158,7 @@ class Glyph6:
                     a = max(0, b - p.L)
                     c.drawPath(poly(p.line(0, a, max(a + 1, b))), pen(bg, (self.n - 1) * self.s + self.w + (self.s - self.w) * 1.6, cap="butt"))
                 for i, g in pts:
-                    c.drawPath(g, pen(cols[i % len(cols)], self.w * wk, cap="butt"))
+                    c.drawPath(g, pen(cols[i % len(cols)], self.w * wk, cap="butt", join=self.join))
         c.restore()
 
 
@@ -140,7 +175,7 @@ def make():
     G["U"] = Glyph6([Piece(rpoly([(-108, -176), (-108, h), (108, h), (108, -176)], 107))], 5, s, w)
     G["S"] = Glyph6([Piece(rpoly([(118, -h), (-104, -h), (-104, 0), (104, 0), (104, h), (-118, h)], 63.9))], 5, s, w)
     s, w, h = 26.0, 15.0, 178.0                             # hàng dưới: chữ số cao 480
-    G["5"] = Glyph6([Piece(rpoly([(158, -h), (-122, -h), (-122, -38), (140, -38), (140, h), (-150, h)], [64, 64, 107.9, 107.9]))], 5, s, w)
+    G["5"] = Glyph6([Piece(rpoly([(158, -h), (-122, -h), (-122, -38), (140, -38), (140, h), (-150, h)], [0, 0, 107.9, 107.9]))], 5, s, w)   # hai góc trái vuông sắc để không lẫn với S
     six = rpoly([(120, -h), (-118, -h), (-118, h), (118, h), (118, -56), (-116, -56)], [117.9, 117.9, 117.9, 116.9])
     s6, w6 = 21.6, 12.6
     G["6"] = Glyph6([Piece(six, split=.80)], 6, s6, w6)
@@ -163,9 +198,23 @@ class Wire:
     N = 240
 
     def __init__(self, pts):
-        p, _ = resample(pts, self.N + 1)
+        p = self.nodes(pts)
         d = np.diff(p, axis=0)
         self.th, self.ds, self.c = np.unwrap(np.arctan2(d[:, 1], d[:, 0])), np.hypot(*d.T), p.mean(0)
+
+    def nodes(self, pts):
+        """N + 1 mốc dọc dây; góc gãy phải rơi đúng vào một mốc."""
+        d = np.diff(pts, axis=0)
+        ln = np.hypot(*d.T)
+        u = d / np.maximum(ln, 1e-9)[:, None]
+        k = np.nonzero((u[1:] * u[:-1]).sum(1) < math.cos(SHARP))[0] + 1
+        if not len(k):
+            return resample(pts, self.N + 1)[0]
+        S = np.concatenate([[0], np.cumsum(ln)])
+        e = np.r_[0, k, len(pts) - 1]
+        m = np.r_[0, np.round(S[k] / S[-1] * self.N).astype(int), self.N]
+        seg = [resample(pts[a:b + 1], j - i + 1)[0] for a, b, i, j in zip(e[:-1], e[1:], m[:-1], m[1:])]
+        return np.concatenate([seg[0]] + [x[1:] for x in seg[1:]])
 
     def flip(self):
         w = Wire.__new__(Wire)
@@ -185,14 +234,18 @@ def aligned(A, B):
     return best[1], best[2]
 
 
-def bend(A, B, q):
-    """Điểm và pháp tuyến của dây khi đã uốn được q (q > 1: vọt lố)."""
+def bend(A, B, q, sharp=False):
+    """Điểm và pháp tuyến của dây khi đã uốn được q (q > 1: vọt lố). sharp: kèm vị trí dọc dây và các góc gãy."""
     th = A.th + (B.th - A.th) * q
     ds = np.maximum(A.ds + (B.ds - A.ds) * q, 0)
     p = np.concatenate([[[0, 0]], np.cumsum(np.stack([np.cos(th), np.sin(th)], 1) * ds[:, None], 0)])
     p += A.c + (B.c - A.c) * q - p.mean(0)
     a = np.concatenate([[th[0]], (th[1:] + th[:-1]) / 2, [th[-1]]])
-    return p, np.stack([-np.sin(a), np.cos(a)], 1)
+    n = np.stack([-np.sin(a), np.cos(a)], 1)
+    if not sharp:
+        return p, n
+    s, d = np.concatenate([[0], np.cumsum(ds)]), np.stack([np.cos(th), np.sin(th)], 1)
+    return p, n, s, [corner(s[i], p[i], d[i - 1], d[i]) for i in np.nonzero(np.abs(np.diff(th)) > SHARP)[0] + 1]
 
 
 def _core(g):
@@ -231,7 +284,7 @@ class Morph:
         sp = lerp(A.s, B.s, k)
         case = lerp((A.n - 1) * A.s + A.w, (B.n - 1) * B.s + B.w, k) + (sp - A.w) * 1.4
         for m, (wa, wb, rev) in enumerate(self.w):
-            p, nv = bend(wa, wb, q)
+            p, nv, s, cor = bend(wa, wb, q, True)
             sa, sb = self.sa or 1.0, self.sb or 1.0
             if rev and self.sb:                         # phần đè của B nằm ở đầu kia
                 sb = 1 - self.sb
@@ -253,9 +306,6 @@ class Morph:
                     oa = A.off[ia] if i < A.n else sg * A.off[-1]
                     o = lerp(oa, sg * B.off[min(i, B.n - 1)], q)
                     if vib:
-                        x = np.linspace(0, 1, Wire.N + 1)[i0:i1]
-                        o = o + vib * np.sin(np.pi * (2 + i % 3) * x) * math.cos(t * (118 + 13 * i) + i * 1.7)
-                        q_ = p[i0:i1] + nv[i0:i1] * o[:, None]
-                    else:
-                        q_ = p[i0:i1] + nv[i0:i1] * o
-                    c.drawPath(poly(q_), pen(mix(ca[ia % len(ca)], cb[i % len(cb)], k), wd, cap="butt"))
+                        o = o + vib * np.sin(np.pi * (2 + i % 3) * np.linspace(0, 1, Wire.N + 1)) * math.cos(t * (118 + 13 * i) + i * 1.7)
+                    q_ = strand(p, nv, s, o, cor)[i0:i1]
+                    c.drawPath(poly(q_), pen(mix(ca[ia % len(ca)], cb[i % len(cb)], k), wd, cap="butt", join=MITER if cor else ROUND))

@@ -33,6 +33,7 @@ ST = [dict(d="57,6", old=47.3, new=57.6, name="Viết code", sub="FrontierCode 2
            pal=[(CLAY, [IVORY]), (INK, FIVE), (BLUE, 0), (IVORY, [INK]), (GREEN, [IVORY])])]
 WP, WS = [780, 0, 360, 780, 0], [444, 444, 168, 444, 420]
 YS, LEAD, ZG = 640.0, .055, .92
+PAD = 40                                                    # ô ở rìa trùm quá mép khung, máy rung cũng không lộ nền
 MO = {(i, j): Morph(ST[i - 1]["d"][j], ST[i]["d"][j]) for i in (1, 2) for j in (0, 1, 3)}
 T_UN = T_STAR - .32                                         # các con số bắt đầu bung thành đường thẳng
 C0 = (W / 2, H / 2)
@@ -212,7 +213,7 @@ def stats(c, t):
         c.translate(0, -700 * q)
         for g, (x0, y0, x1, y1), bg, ln in CELLS[:4]:
             c.save()
-            c.clipRect(skia.Rect.MakeLTRB(x0, y0, x1, y1), skia.ClipOp.kIntersect, True)
+            c.clipRect(skia.Rect.MakeLTRB(x0 - PAD * (x0 == 0), y0 - PAD, x1 + PAD * (x1 == W), y1), skia.ClipOp.kIntersect, True)
             c.drawPaint(fill(bg))
             c.translate((x0 + x1) / 2, (y0 + y1) / 2)
             GL[g].draw(c, ln, bg)
@@ -227,12 +228,13 @@ def stats(c, t):
         if xb - xa < 2:
             continue
         cx, cy = (xa + xb) / 2, (y0 + y1) / 2
+        xl, xr, yt = xa - PAD * (j == 0), xb + PAD * (j == 4), y0 - PAD * ss(ramp(q, .88, .96))
         e = expo(ramp(u, -.045 + .014 * j, .075 + .014 * j), 4) if i else 1.0
         for side in ((0, 1) if e < 1 else (1,)):         # màu mới quét qua, nét đổi màu đúng tại mép quét
             bg, ln = ST[i - 1 + side]["pal"][j] if i else s["pal"][j]
-            h = (y1 - y0) * (e if side else 1)
+            h = (y1 - yt) * (e if side else 1)
             c.save()
-            c.clipRect(skia.Rect.MakeLTRB(xa, y1 - h, xb, y1) if j % 2 else skia.Rect.MakeLTRB(xa, y0, xb, y0 + h), skia.ClipOp.kIntersect, True)
+            c.clipRect(skia.Rect.MakeLTRB(xl, y1 - h, xr, y1) if j % 2 else skia.Rect.MakeLTRB(xl, yt, xr, yt + h), skia.ClipOp.kIntersect, True)
             c.drawPaint(fill(bg))
             if j == 2:
                 if q < .9:
