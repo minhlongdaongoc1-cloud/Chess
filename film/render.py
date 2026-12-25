@@ -42,18 +42,27 @@ def worker(q, done, scale, work):
         done.put((i, time.time() - t0))
 
 
-def encode(work, n, audio, out, crf, extra):
-    lst = os.path.join(work, "list.txt")
+def encode(work, n, audio, out, crf, extra, mbps=0):
+    lst, log = os.path.join(work, "list.txt"), os.path.join(work, "x264")
     with open(lst, "w") as f:
         f.writelines(f"file '{chunk(work, i)}'\n" for i in range(n))
     vf = "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p"
-    subprocess.check_call(
-        ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst] + (["-i", audio] if audio else [])
-        + ["-vf", extra + vf, "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", str(crf), "-g", "60", "-bf", "3", "-refs", "4",
-           "-aq-mode", "3", "-aq-strength", ".9", "-psy-rd", "1.0:0.15",
-           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
-        # hạ 0,4 dB vì nén AAC làm đỉnh nhô lên; giữ đỉnh thật dưới -1 dBTP
-        + (["-af", "volume=-0.4dB", "-c:a", "aac", "-b:a", "320k", "-ar", "48000"] if audio else []) + ["-movflags", "+faststart", out])
+
+    def nen(rate, aud, dst):
+        subprocess.check_call(
+            ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst] + (["-i", audio] if aud else [])
+            + ["-vf", extra + vf, "-c:v", "libx264", "-profile:v", "high", "-preset", "slow"] + rate + ["-g", "60", "-bf", "3", "-refs", "4",
+               "-aq-mode", "3", "-aq-strength", ".9", "-psy-rd", "1.0:0.15",
+               "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+            # hạ 0,4 dB vì nén AAC làm đỉnh nhô lên; giữ đỉnh thật dưới -1 dBTP
+            + (["-af", "volume=-0.4dB", "-c:a", "aac", "-b:a", "320k", "-ar", "48000"] if aud else []) + dst)
+    ra = ["-movflags", "+faststart", out]
+    if not mbps:
+        return nen(["-crf", str(crf)], audio, ra)
+    # hai lượt: biết trước chỗ nào cần nhiều bit. Nén màu nhẹ tay hơn, nếu không các đốm vàng nhỏ sẽ bạc thành trắng
+    rate = ["-b:v", f"{mbps}M", "-maxrate", f"{3 * mbps}M", "-bufsize", f"{3 * mbps}M", "-x264-params", "chroma-qp-offset=-8:no-dct-decimate=1", "-passlogfile", log]
+    nen(rate + ["-pass", "1"], None, ["-an", "-f", "null", os.devnull])
+    nen(rate + ["-pass", "2"], audio, ra)
 
 
 def main():
@@ -64,6 +73,7 @@ def main():
     a.add_argument("--work", required=True)
     a.add_argument("--audio")
     a.add_argument("--crf", type=float, default=17)
+    a.add_argument("--mbps", type=float, default=0, help="nén hai lượt theo tốc độ bit này, thay cho --crf")
     a.add_argument("--vf", default="", help="bộ lọc thêm trước khi nén, kết thúc bằng dấu phẩy")
     a.add_argument("-o", "--out")
     a = a.parse_args()
@@ -97,7 +107,7 @@ def main():
         for p in ps:
             p.join()
     if a.out:
-        encode(a.work, n, a.audio, a.out, a.crf, a.vf)
+        encode(a.work, n, a.audio, a.out, a.crf, a.vf, a.mbps)
         print("xong", a.out, f"{os.path.getsize(a.out) / 1e6:.1f} MB")
 
 

@@ -31,7 +31,9 @@ Xem nhanh vài khung hình: `.venv/bin/python still.py film 7.6 20.2 24.0 -o sti
 | 19,4 | Cao trào: OPUS 5.6 và ba điểm benchmark | `scene_g.py`, `ribbon.py` |
 | 25,8 | Ngôi sao, tên, câu kết | `scene_h.py` |
 
-`engine.py` là phần vẽ chung (chữ, dây, chấm, máy quay, nhoè chuyển động, hậu kỳ), `px.cpp` là phần xử lý điểm ảnh, `score.py` là nhạc.
+`engine.py` là phần vẽ chung (chữ, dây, chấm, máy quay, nhoè chuyển động, hậu kỳ), `px.cpp` là phần xử lý điểm ảnh, `score.py` là nhạc, `nhaccu.py` là nhạc cụ.
+
+Thư mục `go/` là một phim khác dùng lại phần vẽ và nhạc cụ này: [Gõ](go/README.md), 33 giây về GPT-6.3 Astra.
 
 ## Nguồn số liệu
 

@@ -4,5 +4,8 @@ fonts/
 out/
 work/
 px.so
+liblac.so
+*.npy
+*.npz
 *.mp4
 *.png
