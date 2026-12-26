@@ -47,7 +47,7 @@ const S2=(()=>{const scene=new T.Scene(),{gr,seg}=makeGate();scene.add(gr);const
  const ord=i=>i<NS/2?i:NS-1-i;const segT=i=>12.35+ord(i)*(1.95/(NS/2-1)); // both feet race to the crown
  const camAt=b=>{const s=S1.pos(8),o=[0,-1.2,14],p=arch(clamp((b-8)/4)),t=E.io3(ph(b,8.1,10.6)),orb=E.ioS(ph(b,10,14.2)),dive=E.io3(ph(b,14.25,15.9)),tq=E.io3(ph(b,13.6,14.8));
    let P=[lerp(p[0],lerp(-5,9.5,orb),t),lerp(p[1]+RB-1.2,lerp(5.2,3.2,orb),t),lerp(14,lerp(32,27,orb),t)],K=[lerp(p[0],0,t),lerp(p[1]+RB,5.9,t),0];
-   P=[lerp(P[0],0,tq),lerp(P[1],1.9,tq),lerp(lerp(P[2],24,tq),-7,dive)];const up=sin(PI*clamp(ph(b,14.3,15.35)))**1.2;K=[0,lerp(K[1],6,tq)+up*3.2,P[2]-22];return[P,K]};
+   P=[lerp(P[0],0,tq),lerp(P[1],1.9,tq),lerp(lerp(P[2],24,tq),-7,dive)];const up=sin(PI*clamp(ph(b,14.3,15.35)))**1.2;K=[lerp(K[0],0,tq),lerp(K[1],6,tq)+up*3.2,lerp(K[2],P[2]-22,tq)];return[P,K]};
  return{scene,draw(b,e){const L=e.light,u=clamp((b-8)/4),[P,K]=camAt(b);
   let n=0;const fade=1;for(let i=0;i<N;i++){const a=i/N,c=(i+1)/N;if(a<u){const p=arch(a),q=arch(min(c,u));const w=.055*(b<12.3?1:1);ln.rod(n++,V(p[0]+anor(a)[0]*.08,p[1]+anor(a)[1]*.08,DP*ph(b,12.2,13)),V(q[0]+anor(a)[0]*.08,q[1]+anor(a)[1]*.08,DP*ph(b,12.2,13)),w*(1-ph(b,14,14.8))+.0001)}}ln.done(n);
   seg.forEach((o,i)=>{const t=segT(i),k=spring(b-t,10,6),d=o.userData;o.visible=b>t;o.scale.set(1,1,max(.001,k));o.position.set(d.n[0]*3.2*(1-E.o4(ph(b,t,t+.45))),d.n[1]*3.2*(1-E.o4(ph(b,t,t+.45))),0);const lt=E.o3(ph(b,13.6+ord(i)*.06,13.75+ord(i)*.06)),fl2=exp(-max(0,b-13.6-ord(i)*.06)*4);d.lm.material.uniforms.uCol.value.set('#FFD9A0').multiplyScalar(.12+lt*(1.1+2.5*fl2));});
@@ -153,7 +153,7 @@ const S6=(()=>{const scene=new T.Scene(),N=46000,geo=new T.BufferGeometry(),pos=
    if(imp>0){const m=E.i3(ph(b,60.2+h*1.3,61.7+h*1.3)),A0=m*(3.5+h*3),co=cos(A0),si=sin(A0),k=(1-m);const x1=(X*co-Y*si)*k,y1=(X*si+Y*co)*k;X=x1;Y=y1;Z*=k;if(m>=1)a=0}
    pos[3*i]=X;pos[3*i+1]=Y;pos[3*i+2]=Z;al[i]=a*(.55+.45*rnd(i*3.3))*lerp(1,.8,mor)*(i%46==0&&b>52?3:1)}
   geo.attributes.position.needsUpdate=geo.attributes.al.needsUpdate=true;pm.uniforms.ps.value=lerp(lerp(150,62,E.ioS(ph(b,52,53.5))),lerp(62,44,mor),mor)*(e.W/1920);pts.visible=b>=50&&b<63.05;
-  const shr=E.o4(ph(b,48,49.2));let rb=lerp(.9,.17,shr)*(1+.25*kick(b,[48,50,52,54,56],3)),v=1;if(b>52)rb*=1-E.io3(ph(b,55.3,56.3));if(b>60.4)rb=lerp(.0,.55,E.i3(ph(b,60.4,63)))+.0;if(b>63)rb=.55*lerp(1,.2,E.o4(ph(b,63,63.35)));ball.scale.setScalar(max(rb,.0001));ball.visible=rb>.001;
+  const shr=E.o4(ph(b,48,49.2));let rb=lerp(.9,.17,shr)*(1+.25*kick(b,[48,50,52,54,56],3)),v=1;if(b>52)rb*=1-E.io3(ph(b,55.3,56.3));if(b>60.4)rb=lerp(.0,.55,E.i3(ph(b,60.4,63)))+.0;if(b>63)rb=.55*lerp(1,.3,E.o4(ph(b,63,63.35)))*(1+.5*kick(b,[63.5],6));ball.scale.setScalar(max(rb,.0001));ball.visible=rb>.001;
   L.dir=[-.5,.8,.8];L.F={x:0,y:0,z:0,r:3,d:20};const s=ph(b,60.5,63);e.look([sin(b*.13)*1.2*(1-s)+sin(b*97)*.05*s*s*(b<63?1:0),cos(b*61)*.05*s*s*(b<63?1:0),cam],[0,0,0],36,0,0,0);e.post.th=.62;e.post.bloom=b>=63?.35:.42;e.post.vg=.3;return 1},
  overlay(b,e){const g=e.g,P=C.paper;const lab=(t0,t1,big,s,y)=>{const f=E.oX(ph(b,t0,t0+.7)),o=1-ph(b,t1-.25,t1);if(b<t0||o<=0)return;g.globalAlpha=o;g.save();g.beginPath();g.rect(0,y-150,1920,170);g.clip();text(g,big,96,y+150*(1-f),92,{fill:P,wd:lerp(1,.45,f)});g.restore();g.globalAlpha=o*ph(b,t0+.2,t0+.5);mono(g,s,98,y+48,24,P);g.globalAlpha=1};
   lab(50,52.2,'850','SINH VIÊN KHOÁ ĐẦU TIÊN, 1956',930);if(b>=52.2&&b<55.6){g.globalAlpha=1-ph(b,55.3,55.6);text(g,Math.round(cnt(b)).toString().replace(/\B(?=(\d{3})+$)/g,'.'),96,930,92,{fill:P,wd:.45});mono(g,'SINH VIÊN',98,978,24,P);g.globalAlpha=1}
@@ -186,7 +186,7 @@ const S7=(()=>{const scene=new T.Scene(),NS=104,BW=3.1,BH=4.3,SPX=3.95,m=mat('#f
 
 // ============ 8. 40 tan, 20 met, nguyen khoi
 const S8=(()=>{const scene=new T.Scene(),{gr,seg}=makeGate();scene.add(gr);const fl=floorOf('#17151a');scene.add(fl);const rail=new Inst(box,mat('#8d8579',{gloss:.3}),2),tk=new Inst(box,mat(C.paper,{emi:.75}),130),rol=new Inst(cyl,mat('#b9b0a2',{gloss:.5}),60),bs=mk(box,mat('#3a363d'));scene.add(rail.m,tk.m,rol.m,bs);
- const ball=mk(sph,mat(C.red,{gloss:1}));scene.add(ball);const wm=mat(C.red,{emi:.55}),TX=[['40 TẤN',6.2],['20 MÉT',6.2],['NGUYÊN/KHỐI',3.7]].map(([s,c])=>{const o=new T.Group(),q=s.split('/');q.forEach((w,k)=>{const l=solid(w,c,1.2,wm,0,.12);l.position.y=(q.length-1-k)*c*1.38;o.add(l)});o.rotation.y=PI/2;scene.add(o);return o});
+ const ball=mk(sph,mat(C.red,{gloss:1}));scene.add(ball);const wm=mat(C.red,{emi:.55}),TX=[['40 TẤN',6.2],['20 MÉT',6.2],['NGUYÊN/KHỐI',3.7]].map(([s,c])=>{const o=new T.Group(),q=s.split('/');q.forEach((w,k)=>{const l=solid(w,c,1.2,wm,0,.12);l.position.y=(q.length-1-k)*c*1.66;o.add(l)});o.rotation.y=PI/2;scene.add(o);return o});
  const hits=[80,82,84,86],trav=b=>hits.reduce((s,h)=>s+5*E.o4(ph(b,h,h+1.55)),0);
  return{scene,draw(b,e){const L=e.light,z=20-trav(b);gr.position.set(0,.55,z);bs.position.set(0,.3,z);bs.scale.set(11.5,.5,4.4);
   rail.set(0,-4.3,.03,6,.3,.06,60);rail.set(1,4.3,.03,6,.3,.06,60);rail.done();let n=0;for(let i=0;i<=100;i++){const zz=20-i*.2,mj=i%25==0,md=i%5==0;tk.set(n++,6.6+(mj?1.3:md?.7:.35)/2,.02,zz,mj?1.3:md?.7:.35,.03,mj?.09:.045)}tk.done(n);
