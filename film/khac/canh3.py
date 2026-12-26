@@ -278,6 +278,7 @@ def len_thac(b):
 
 
 CHU3 = [(82, "VƯỢT", (112, 318, 800, 640)), (83, "VŨ", (1126, 172, 1560, 402)), (84, "MÔN", (1126, 566, 1812, 812))]
+TROI_GO = .15                                              # thớ gỗ trôi chậm hơn nước bao nhiêu
 YC = 5400.0
 SC = 3.05                                                  # cỡ cổng khi cá treo trước vòm
 
@@ -358,14 +359,25 @@ def ve_thac(T, t):
             T.vien([N.cong_vom(0, 46, 89, 218, 40).astype(np.float32) * F], HOE, 3)
 
 
+def pha_ca(b):
+    """Pha uốn thân: mỗi tiếng trống một nhát quẫy (nửa vòng, đổi bên), giữa hai nhát chỉ lượn nhẹ."""
+    c = min(b, 85.75)
+    p = 5.0 * (c - 76) * BEAT + .7 * (b - c)
+    for k in NHAY:
+        x = (c - k) * BEAT
+        if x > 0:
+            p += np.pi * float(1 - np.exp(-x / .085) * (1 + x / .085))
+    return p
+
+
 def ve_ca(T, t):
     """Con cá đang vượt thác (cùng hình học cho ván đêm và tờ ban ngày)."""
     b = t / BEAT
     lang = float(ss(ramp(b, 85.5, 86.0)))
     x, yy, g, s = ca_man(b)
-    pha = t * (15 + 9 * float(ramp(b, 77, 85))) if lang < .5 else tg(85.75) * 24 + (b - 85.75) * .7
+    pha = pha_ca(b)
     P = G.song((x, yy), -90 + g, 560 * s, 170, bien=(40 + 26 * float(ramp(b, 78, 85))) * (1 - .55 * lang) * s, so=1.05, pha=pha)
-    G.ca(T, P, 92 * s, t * 14 if lang < .5 else tg(85.75) * 14 + (b - 85.75), 1, (DIEP, DIEP))
+    G.ca(T, P, 92 * s, pha - 1.1, 1, (DIEP, DIEP))
 
 
 # ---------------------------------------------------------------- in một khung
@@ -404,7 +416,7 @@ def khung(M, f, ngay=None):
     else:
         lang = float(ss(ramp(b, 85.3, 86.0)))
         x, yy, _, _ = ca_man(b)
-        den = [(x, yy - 60, 260, "#C4D8F6", 3.0 * (1 - .5 * lang), 760), (960, 60, 420, "#9DB8E8", 1.2 + 2.2 * np.exp(-(b - 76) / .45), 1100)]
+        den = [(x, yy - 60 - 150 * (1 - lang), 260, "#C4D8F6", 3.3 * (1 - .55 * lang), 760), (960, 60, 420, "#9DB8E8", 1.2 + 2.2 * np.exp(-(b - 76) / .45), 1100)]
         yc, z = cua_man(b)
         if b > 84.8:
             den.append((960, yc - 170 * z, 240, "#FFDFA0", 5.2 * float(ramp(b, 84.8, 86)) * (1 + 2.6 * float(vao(ramp(b, 86.6, 87), 2))), 620 + 700 * float(vao(ramp(b, 86.6, 87), 2))))
@@ -419,7 +431,7 @@ def khung(M, f, ngay=None):
     go = _tron_mau("#DDA05F", "#B9C3CF", float(sss(ramp(b, 69, 72))))
     im = khac_dem(M, lambda T, t: ve(TamDem(T.c, T.a), t), f, nhanh, trap=.6, den=den, ban=ban, go=go, nen=nen, bong=.42, vig=.62,
                   mau={SON: "#C24A22", LUC: "#5F7F4B", DIEP: "#F2DDB2" if b < 70 else "#E9EEF2", CHAM: "#5E86B8", DA: "#D9964F" if b < 70 else "#A9B6C6"},
-                  giay=lambda t: skia.Matrix.Translate(0, -cam_dem(t / BEAT) * .5 - keo(t / BEAT) * .30 - s[1]) if b < 76 else skia.Matrix.Translate(0, -cam_dem(76) * .5 - (KEO + len_thac(min(t / BEAT, 86))) * .30))
+                  giay=lambda t: skia.Matrix.Translate(0, -cam_dem(t / BEAT) * .5 - keo(t / BEAT) * TROI_GO - s[1]) if b < 76 else skia.Matrix.Translate(0, -cam_dem(76) * .5 - (KEO + len_thac(min(t / BEAT, 86))) * TROI_GO))
     if b > 84.7 and ngay is not None:
         m = M.mat(CUA)[..., None]
         if m.max() > 0:

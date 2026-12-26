@@ -28,7 +28,7 @@ Trên máy 4 nhân, tám phách mở đầu (3D) mất khoảng 35 phút để d
 
 ## Bên trong
 
-- `may_in.py`, `may_in.cpp`: máy in. Hình được vẽ thành mã mực rồi in lên giấy điệp có thớ, vỏ sò lấp lánh, mực mới còn ướt; cảnh đêm thì ngược lại, khắc sáng vào ván đen.
+- `may_in.py`, `may_in.cpp`: máy in. Hình được vẽ thành mã mực rồi in lên giấy điệp có thớ, vỏ sò lấp lánh, mực mới còn ướt; cảnh đêm thì ngược lại, khắc sáng vào ván đen. Máy quay lao nhanh thì đốm mực, thớ giấy và thớ gỗ nhoè theo (`giay_nhoe` trong `chung.py`).
 - `long_ngu.py`: cá chép và con rồng 120 vây. `toa_nha.py`: toà 19 Lê Thánh Tông. `do_vat.py`: đạo cụ, cờ, mây, triện. `vien_khac.py`: viền 120 vạch.
 - `tach_muc.py`, `cat_tranh.py`: tách bản quét tranh cổ thành từng bản màu véc-tơ, rồi cắt mỗi chú cóc thành một con rối có khớp (`coc.py`). Kết quả nằm trong `tranh_co.npz`.
 - `music.py`, `nhaccu_khac.py`: nhạc. Nét chính là sáu dấu thanh của "Đại học Quốc gia Hà Nội" (nặng nặng, sắc ngang, huyền nặng: rê rê, la son, mi rê). Đàn bầu nói lần đầu, đàn nguyệt lấy làm câu đàn, cả dàn hô ở 1998, rồi lên giọng mi cho tám phách cuối.

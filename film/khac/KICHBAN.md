@@ -16,7 +16,7 @@ còn 60 khung ngân. Tổng 2700 khung = 45,000 s. Viền tranh có 120 vạch, 
 | 49–58 | 1956 | Tờ đỏ cuốn đi, chữ thay dòng; cóc nhảy lên chữ, mỗi con một môn | ĐẠI HỌC / TỔNG HỢP / HÀ NỘI · TOÁN LÝ HOÁ SINH VĂN SỬ |
 | 59–75 | 1965 | Chui vào mực đen của một chữ: ván đêm, đèn, rừng tre; đèn hoá trăng, đất hoá nước, cá chép trông trăng | TRƯỜNG VÀO RỪNG · CHỮ VẪN SÁNG |
 | 75–76 | | Vầng trăng tơi ra thành vạch sáng rồi đổ xuống, máy vút từ mặt ao lên lòng thác | |
-| 76–85 | | Cá chép ngược thác, trống dồn | VƯỢT VŨ MÔN |
+| 76–85 | | Cá chép ngược thác, mỗi tiếng trống một nhát quẫy đuôi | VƯỢT VŨ MÔN |
 | 86 | 1992 | Lặng. Cá treo trước vòm cổng | |
 | 87–91 | 1993 | Qua cổng hoá rồng, lao vào vây rồng | HOÁ RỒNG |
 | 92–95 | | Ba dòng chữ dập xuống, nảy hai cái, rồi sập thành dải tên ở chân tranh | ĐẠI HỌC / QUỐC GIA / HÀ NỘI |

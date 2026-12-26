@@ -142,6 +142,10 @@ class May:
         m = m @ np.diag([1 / s.k, 1 / s.k, 1])
         return m.astype(np.float32).ravel().copy()
 
+    def _Ms(s, giay):
+        """Một ma trận, hoặc danh sách mốc ma trận trong lúc màn trập mở (thớ giấy, thớ gỗ nhoè theo máy quay)."""
+        return np.ascontiguousarray(np.stack([s._M(x) for x in (giay if isinstance(giay, list) else [giay])]))
+
     def gop(s, ve, ts, ss=3, amp=.62, giay=None, nen=0):
         """ve(c, t) vẽ một lượt trong hệ 1920x1080; ts: các thời điểm trong lúc màn trập mở."""
         a, sf = s.ban(ss)
@@ -186,7 +190,8 @@ class May:
         g.vig, g.sang, g.bao, g.nhieu, g.tg, g.hat = vig, sang, bao, nhieu, tg, hat
         rim = cv2.GaussianBlur(s.mat(10), (0, 0), 3.0 * s.k)
         out = np.empty((s.H, s.W, 3), np.uint8)
-        _l.giay(_p(s.acc), s.W, s.H, s.n, _p(s.T["giay"]), _p(s.T["muc"]), NT, _p(s._M(giay)), _p(rim), _p(bong), C.byref(g), _p(out))
+        Ms = s._Ms(giay)
+        _l.giay(_p(s.acc), s.W, s.H, s.n, _p(s.T["giay"]), _p(s.T["muc"]), NT, _p(Ms), len(Ms), _p(rim), _p(bong), C.byref(g), _p(out))
         return out
 
     def van(s, giay=None, den=(), ban=None, mau=None, go="#E0A468", mat="#120E0C", nen=.02, tu=1.0, vig=.5, sang=1.0, nhieu=2.0, bong=1.0, sau=1.6, toa=.9, hat=0):
@@ -212,5 +217,6 @@ class May:
             q = .30 * cv2.GaussianBlur(q, (0, 0), 3 * s.k) + .26 * cv2.GaussianBlur(q, (0, 0), 9 * s.k) + .22 * cv2.GaussianBlur(q, (0, 0), 26 * s.k)
             quang = np.ascontiguousarray(cv2.resize(q, (s.W, s.H), interpolation=cv2.INTER_LINEAR) * toa * tu)
         out = np.empty((s.H, s.W, 3), np.uint8)
-        _l.van(_p(s.acc), s.W, s.H, s.n, _p(s.T["go"]), NT, _p(s._M(giay)), _p(cao), _p(quang), C.byref(g), D, _p(out))
+        Ms = s._Ms(giay)
+        _l.van(_p(s.acc), s.W, s.H, s.n, _p(s.T["go"]), NT, _p(Ms), len(Ms), _p(cao), _p(quang), C.byref(g), D, _p(out))
         return out

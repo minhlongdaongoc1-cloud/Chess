@@ -49,8 +49,17 @@ class Quay:
 
 def mau(nhanh, trap):
     """Số lượt vẽ và độ phóng theo tốc độ nhanh nhất trong khung (điểm ảnh mỗi khung ở cỡ 1920)."""
-    n = int(np.clip(np.ceil(nhanh * trap / 7.0), 2, 18))
+    n = int(np.clip(np.ceil(nhanh * trap / 7.0), 2, 28))
     return n, 2 if n >= 6 else 3
+
+
+def giay_nhoe(giay, f, trap, buoc=3.0):
+    """Máy quay lao nhanh thì thớ giấy và đốm mực cũng phải nhoè: các mốc ma trận giấy trong lúc màn trập mở, cách nhau chừng `buoc` điểm ảnh
+    (chỉ một nếu giấy gần như đứng yên). Không có bước này thì đốm mực nhảy lung tung mỗi khung, thớ gỗ rung như bánh xe quay ngược."""
+    A, B = (np.array([[m[j * 3 + i] for i in range(3)] for j in range(2)]) for m in (giay((f - .5 * trap) / FPS), giay((f + .5 * trap) / FPS)))
+    goc = np.array([(0, 0, 1), (1920, 0, 1), (0, 1080, 1), (1920, 1080, 1)], float).T
+    n = int(np.clip(np.ceil(np.hypot(*((A - B) @ goc)).max() / buoc), 1, 12))
+    return [giay((f + trap * (i / n - .5)) / FPS) for i in range(n + 1)] if n > 1 else [giay(f / FPS)]
 
 
 def in_khung(M, ve, f, nhanh=12, trap=.55, amp=.62, nen=0, giay=None, tang=(), dam=.42, hat=None, n=None, ss=3, **kw):
@@ -60,7 +69,7 @@ def in_khung(M, ve, f, nhanh=12, trap=.55, amp=.62, nen=0, giay=None, tang=(), d
     ts = [(f + trap * ((i + .5) / n - .5)) / FPS for i in range(n)]
     a = M.ban(ss)[0]
     M.gop(lambda c, t: ve(Tam(c, a), t), ts, ss, amp, giay, nen)
-    g = giay(f / FPS) if callable(giay) else giay
+    g = giay_nhoe(giay, f, trap) if callable(giay) else giay
     return M.giay(g, bong=M.bong(tang, dam) if len(tang) else None, hat=f if hat is None else hat, **kw)
 
 
@@ -71,7 +80,7 @@ def khac_dem(M, ve, f, nhanh=12, trap=.55, amp=.40, giay=None, hat=None, n=None,
     ts = [(f + trap * ((i + .5) / n - .5)) / FPS for i in range(n)]
     a = M.ban(ss)[0]
     M.gop(lambda c, t: ve(Tam(c, a), t), ts, ss, amp, giay, 0)
-    return M.van(giay(f / FPS) if callable(giay) else giay, hat=f if hat is None else hat, **kw)
+    return M.van(giay_nhoe(giay, f, trap, 1.5) if callable(giay) else giay, hat=f if hat is None else hat, **kw)
 
 
 def toc(q, b):

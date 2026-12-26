@@ -32,6 +32,17 @@ static float SL[4097];
 static bool dung2_ = [] { for (int i = 0; i <= 4096; i++) { float x = i / 4096.f; SL[i] = 255.f * (x <= .0031308f ? 12.92f * x : 1.055f * std::pow(x, 1 / 2.4f) - .055f); } return true; }();
 static inline float srgb(float x) { x = cl(x) * 4096; int i = (int)x; if (i >= 4096) return SL[4096]; float f = x - i; return SL[i] * (1 - f) + SL[i + 1] * f; }
 
+// Toạ độ giấy của điểm ảnh. Máy quay đang lao: M là các mốc liên tiếp trong lúc màn trập mở, mỗi chặng lấy một mẫu ở phần `le`
+// (xê dịch ngẫu nhiên theo điểm ảnh, để vệt nhoè mịn chứ không thành hàng chấm).
+static inline void toa_do(const float *A, bool chay, float le, int x, int y, float &u, float &v) {
+    float w = 1 / (A[6] * x + A[7] * y + A[8]);
+    u = (A[0] * x + A[1] * y + A[2]) * w; v = (A[3] * x + A[4] * y + A[5]) * w;
+    if (!chay) return;
+    const float *B = A + 9;
+    w = 1 / (B[6] * x + B[7] * y + B[8]);
+    u += ((B[0] * x + B[1] * y + B[2]) * w - u) * le; v += ((B[3] * x + B[4] * y + B[5]) * w - v) * le;
+}
+
 extern "C" {
 
 // id: (H*ss) x (W*ss) RGBA; R = mã mực 0..7 (+8: in trên lụa), G = độ cao, B = độ tươi. mep: ảnh lặp cho mép mực gợn, biên độ amp (điểm ảnh)
@@ -77,22 +88,39 @@ struct Giay {
 };
 
 // rim: mực tổng đã làm mờ nhẹ; bong: bóng đổ 0..1 (có thể rỗng)
-void giay(const uint16_t *acc, int W, int H, int n, const float *to, const float *mu, int nt, const float *M, const float *rim, const float *bong, const Giay *g, uint8_t *out) {
+// M: một ma trận giấy, hoặc nm mốc trong lúc màn trập mở (máy quay lao nhanh thì thớ giấy và đốm mất mực cũng nhoè theo)
+void giay(const uint16_t *acc, int W, int H, int n, const float *to, const float *mu, int nt, const float *M, int nm, const float *rim, const float *bong, const Giay *g, uint8_t *out) {
     Tam TP{to, nt}, TM{mu, nt};
-    float s = 1.f / n;
+    const int nl = std::max(1, nm - 1);
+    float s = 1.f / n, sm = 1.f / nl, dam = 1 - .65f * std::min(1.f, (nl - 1) / 8.f);      // đang lao thì mực in đậm hơn, hình không bạc đi
 #pragma omp parallel for schedule(static)
     for (int y = 0; y < H; y++) {
         const uint16_t *a = acc + (size_t)y * W * NK;
         uint8_t *o = out + (size_t)y * W * 3;
         for (int x = 0; x < W; x++, a += NK, o += 3) {
-            float iw = 1 / (M[6] * x + M[7] * y + M[8]), u = (M[0] * x + M[1] * y + M[2]) * iw, v = (M[3] * x + M[4] * y + M[5]) * iw, p[4], pr[4], pd[4], m[4], m2[4];
-            TP.lay(u, v, p); TP.lay(u + 1.2f, v, pr); TP.lay(u, v + 1.2f, pd);
-            TM.lay(u * .83f + 100, v * .83f, m); TM.lay(u * 2.1f, v * 2.1f + 37, m2);
-            float ink = 1 - a[0] * s, tuoi = a[9] * s / 255.f;
-            // mất mực: chỗ giấy lõm và chỗ ván thiếu mực để lộ giấy
-            float kho = g->mat * (1 - .75f * tuoi);
-            float d = m[1] * .62f + m2[1] * .38f - p[0] * .22f + m[2] * .20f;
-            float ho = (sst(1.02f - kho * .52f, 1.28f - kho * .42f, d) * .92f + .16f * kho * sst(.15f, .9f, m2[1])) * (1 - .82f * a[10] * s);
+            float ink = 1 - a[0] * s, tuoi = a[9] * s / 255.f, kho = g->mat * (1 - .75f * tuoi);
+            float le = nm > 1 ? (hsh(x, y, g->hat + 77) & 4095) / 4096.f : 0;
+            float ho = 0, gx = 0, gy = 0, loe = 0, p[4] = {0, 0, 0, 0}, m[4] = {0, 0, 0, 0}, m2[4] = {0, 0, 0, 0};
+            for (int l = 0; l < nl; l++) {
+                float u, v; toa_do(M + 9 * l, nm > 1, le, x, y, u, v);
+                float q[4], pr[4], pd[4], w[4], w2[4];
+                TP.lay(u, v, q); TP.lay(u + 1.2f, v, pr); TP.lay(u, v + 1.2f, pd);
+                TM.lay(u * .83f + 100, v * .83f, w); TM.lay(u * 2.1f, v * 2.1f + 37, w2);
+                // mất mực: chỗ giấy lõm và chỗ ván thiếu mực để lộ giấy
+                float d = w[1] * .62f + w2[1] * .38f - q[0] * .22f + w[2] * .20f;
+                ho += sst(1.02f - kho * .52f, 1.28f - kho * .42f, d) * .92f + .16f * kho * sst(.15f, .9f, w2[1]);
+                gx += pr[0] - q[0]; gy += pd[0] - q[0];
+                for (int k = 0; k < 4; k++) p[k] += q[k] * sm, m[k] += w[k] * sm, m2[k] += w2[k] * sm;
+                // vỏ sò: mỗi mảnh nghiêng một kiểu, loé khi ánh sáng quét qua
+                int ux = (int)std::lround(u) & (nt - 1), uy = (int)std::lround(v) & (nt - 1);
+                float hat = to[4 * ((size_t)uy * nt + ux) + 2];
+                if (hat > .5f) {
+                    float ph = (hat - .5f) * 41.f + g->pha + (x * .0021f - y * .0013f), z = .5f + .5f * std::cos(ph);
+                    z *= z; z *= z; z *= z; z *= z;
+                    loe += z * sm;
+                }
+            }
+            ho *= sm * (1 - .82f * a[10] * s) * dam; gx *= sm; gy *= sm;
             float w0 = a[0] * s, c[3] = {0, 0, 0}, trang = 0;
             float net = rim ? cl(ink - rim[(size_t)y * W + x], -1, 1) : 0;
             for (int k = 1; k < 8; k++) {
@@ -106,18 +134,13 @@ void giay(const uint16_t *acc, int W, int H, int n, const float *to, const float
             float va = 1 + .030f * p[1] + .018f * m[2];
             for (int j = 0; j < 3; j++) c[j] += w0 * g->giay[j] * (j == 2 ? va * va : va);
             // ánh sáng xiên trên thớ giấy
-            float gx = pr[0] - p[0], gy = pd[0] - p[0], sh = 1 + g->noi * (gx * g->lx + gy * g->ly) * (.45f + .55f * w0 + .3f * trang);
+            float sh = 1 + g->noi * (gx * g->lx + gy * g->ly) * (.45f + .55f * w0 + .3f * trang);
             float cx = (x + .5f) / W - .5f, cy = (y + .5f) / H - .5f;
             sh *= g->sang * (1 - g->vig * (cx * cx * 1.55f + cy * cy * 1.9f)) * (1 + .05f * (-cx * .8f - cy));
             if (bong) sh *= 1 - bong[(size_t)y * W + x];
             for (int j = 0; j < 3; j++) c[j] *= sh;
-            // vỏ sò: mỗi mảnh nghiêng một kiểu, loé khi ánh sáng quét qua
-            int ux = (int)std::lround(u) & (nt - 1), uy = (int)std::lround(v) & (nt - 1);
-            float hat = to[4 * ((size_t)uy * nt + ux) + 2];
-            if (hat > .5f && (w0 + trang) > .3f) {
-                float ph = (hat - .5f) * 41.f + g->pha + (x * .0021f - y * .0013f), q = .5f + .5f * std::cos(ph);
-                q *= q; q *= q; q *= q; q *= q;
-                float l = g->lap * q * (w0 * .8f + trang * 1.2f) * (bong ? 1 - bong[(size_t)y * W + x] : 1);
+            if (loe > 0 && (w0 + trang) > .3f) {
+                float l = g->lap * loe * (w0 * .8f + trang * 1.2f) * (bong ? 1 - bong[(size_t)y * W + x] : 1);
                 c[0] += l; c[1] += l * .97f; c[2] += l * .88f;
             }
             // mực còn ướt: dải sáng lụa trườn qua, bẻ theo vân ván
@@ -150,25 +173,31 @@ struct Van {
 };
 
 // ván đêm. cao: ảnh nét khắc đã làm mờ (để lấy mặt vát), quang: quầng sáng cộng thêm (3 kênh, có thể rỗng)
-void van(const uint16_t *acc, int W, int H, int n, const float *go, int nt, const float *M, const float *cao, const float *quang, const Van *g, const Den *D, uint8_t *out) {
+void van(const uint16_t *acc, int W, int H, int n, const float *go, int nt, const float *M, int nm, const float *cao, const float *quang, const Van *g, const Den *D, uint8_t *out) {
     Tam TG{go, nt};
-    float s = 1.f / n;
+    const int nl = std::max(1, nm - 1);
+    float s = 1.f / n, sm = 1.f / nl;
 #pragma omp parallel for schedule(static)
     for (int y = 0; y < H; y++) {
         const uint16_t *a = acc + (size_t)y * W * NK;
         uint8_t *o = out + (size_t)y * W * 3;
         for (int x = 0; x < W; x++, a += NK, o += 3) {
             size_t i = (size_t)y * W + x;
-            float iw = 1 / (M[6] * x + M[7] * y + M[8]), u = (M[0] * x + M[1] * y + M[2]) * iw, v = (M[3] * x + M[4] * y + M[5]) * iw, p[4], pr[4], pd[4], q[4];
-            TG.lay(u, v, p); TG.lay(u + 1, v, pr); TG.lay(u, v + 1, pd); TG.lay(u * .31f + 9, v * .31f, q);
+            float le = nm > 1 ? (hsh(x, y, g->hat + 77) & 4095) / 4096.f : 0, gx = 0, gy = 0, p[2] = {0, 0}, q1 = 0;                              // thớ gỗ, nhoè theo máy quay như ở giay()
+            for (int l = 0; l < nl; l++) {
+                float u, v; toa_do(M + 9 * l, nm > 1, le, x, y, u, v);
+                float w[4], pr[4], pd[4], q[4];
+                TG.lay(u, v, w); TG.lay(u + 1, v, pr); TG.lay(u, v + 1, pd); TG.lay(u * .31f + 9, v * .31f, q);
+                gx += (pr[0] - w[0]) * sm; gy += (pd[0] - w[0]) * sm; p[0] += w[0] * sm; p[1] += w[1] * sm; q1 += q[1] * sm;
+            }
             float k0 = a[0] * s, cat = 1 - k0;
             float hx = cao ? (cao[y * (size_t)W + std::min(x + 1, W - 1)] - cao[y * (size_t)W + std::max(x - 1, 0)]) : 0;
             float hy = cao ? (cao[std::min(y + 1, H - 1) * (size_t)W + x] - cao[std::max(y - 1, 0) * (size_t)W + x]) : 0;
             // pháp tuyến: thớ gỗ + mặt vát của nét khắc (khắc = lõm)
-            float gx = (pr[0] - p[0]) * (.16f + .50f * cat), gy = (pd[0] - p[0]) * (.16f + .50f * cat);
+            gx *= .16f + .50f * cat; gy *= .16f + .50f * cat;
             float nx = -gx * 1.4f + hx * g->sau, ny = -gy * 1.4f + hy * g->sau, nz = 1, il = 1 / std::sqrt(nx * nx + ny * ny + 1);
             nx *= il; ny *= il; nz = il;
-            float c[3] = {0, 0, 0}, alb = (1 + .22f * p[1] + .16f * q[1]);
+            float c[3] = {0, 0, 0}, alb = (1 + .22f * p[1] + .16f * q1);
             float tu[3] = {0, 0, 0}, gm[3] = {0, 0, 0};
             for (int k = 1; k < 8; k++) if (a[k]) { float f = a[k] * s; for (int j = 0; j < 3; j++) tu[j] += f * g->ban[k][j], gm[j] += f * g->go8[k][j]; }
             float kd[3], F0 = .045f;
