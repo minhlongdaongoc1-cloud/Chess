@@ -6,11 +6,14 @@ work/
 px.so
 liblac.so
 liblong.so
+libmayin.so
+libgo3d.so
 *.npy
 *.npz
 *.mp4
 *.png
 !moc/dat.png
 !moc/giong.npz
+!khac/tranh_co.npz
 moc/logo/
 moc/giong/

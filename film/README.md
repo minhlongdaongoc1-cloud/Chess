@@ -33,10 +33,11 @@ Xem nhanh vài khung hình: `.venv/bin/python still.py film 7.6 20.2 24.0 -o sti
 
 `engine.py` là phần vẽ chung (chữ, dây, chấm, máy quay, nhoè chuyển động, hậu kỳ), `px.cpp` là phần xử lý điểm ảnh, `score.py` là nhạc, `nhaccu.py` là nhạc cụ.
 
-Hai phim khác dùng lại phần nhạc cụ và khung render này:
+Ba phim khác dùng lại phần nhạc cụ và khung render này:
 
 - [Gõ](go/README.md), 33 giây về GPT-6.3 Astra, theo lối tranh sơn mài.
 - [Mọc](moc/README.md), 33 giây về Nature's Way và linh thú Poddy, mọi thứ đều phủ lông.
+- [Khắc](khac/README.md), 45 giây về Đại học Quốc gia Hà Nội, theo lối tranh khắc gỗ Đông Hồ.
 
 ## Nguồn số liệu
 

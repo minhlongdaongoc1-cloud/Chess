@@ -4,12 +4,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 sudo=; [ "$(id -u)" = 0 ] || sudo=sudo
-$sudo apt-get install -y -q ffmpeg fluidsynth musescore-general-soundfont-lossless libegl1 libgl1 g++ python3-venv
+$sudo apt-get install -y -q ffmpeg fluidsynth musescore-general-soundfont-lossless libegl1 libgl1 g++ libembree-dev python3-venv
 [ -d .venv ] || python3 -m venv .venv
 .venv/bin/pip install -q numpy scipy numba opencv-python-headless skia-python==144.1 uharfbuzz soundfile mido pedalboard pyloudnorm scikit-image pyworld 'piper-tts[alignment]'
 g++ -O3 -march=native -ffast-math -fopenmp -shared -fPIC px.cpp -o px.so
 g++ -O3 -march=native -ffast-math -fopenmp -shared -fPIC go/lac.cpp -o go/liblac.so
 g++ -O3 -march=native -ffast-math -fopenmp -shared -fPIC moc/long.cpp -o moc/liblong.so
+g++ -O3 -march=native -ffast-math -fopenmp -shared -fPIC khac/may_in.cpp -o khac/libmayin.so
+g++ -O3 -march=native -ffast-math -fopenmp -shared -fPIC khac/go3d.cpp -o khac/libgo3d.so -lembree4
 
 mkdir -p fonts
 get() { # tên file, truy vấn Google Fonts (tất cả theo giấy phép OFL)
@@ -34,9 +36,10 @@ get Dela               "Dela+Gothic+One"
 get Josefin-700        "Josefin+Sans:wght@700"
 get Bricolage-800      "Bricolage+Grotesque:opsz,wdth,wght@96,100,800"
 get Bricolage-600      "Bricolage+Grotesque:opsz,wdth,wght@24,100,600"
+get Protest            "Protest+Strike"
 ls fonts/*.ttf | wc -l
 
-# Phim "Mọc": giọng đọc (Piper vais1000, CC BY 4.0) và logo lấy từ trang của hãng; không để trong kho mã
+# Giọng đọc (Piper vais1000, CC BY 4.0) cho "Mọc" và "Khắc", logo cho "Mọc" lấy từ trang của hãng; không để trong kho mã
 mkdir -p moc/giong moc/logo
 tai() { [ -s "$1" ] || curl -fsSL -m 180 -o "$1" "$2"; }
 for d in onnx onnx.json; do
