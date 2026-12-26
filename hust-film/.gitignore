@@ -1,0 +1,4 @@
+node_modules/
+chunks/
+*.wav
+stills/
