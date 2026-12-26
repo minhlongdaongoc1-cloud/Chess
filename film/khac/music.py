@@ -355,7 +355,7 @@ for i in range(21):                                                             
 for i, b in enumerate((32, 32.5, 33, 33.5, 34, 34.5, 35, 35.6)):
     QUAC(b, .26, (150, 190, 165, 215)[i % 4], (-.4, .4)[i % 2], 20 + i)
 SAO(30, "B5/.5 A5/.25 G5/.25 A5/.75 B5/.25", .42)
-for i, (k, n) in enumerate(zip(range(32, 39), "D5 E5 G5 A5 B5 D6 E6".split())):   # mặt trời: bảy bản, bản sau to hơn bản trước
+for i, (k, n) in enumerate(zip(range(32, 39), "D5 E5 G5 A5 B5 D6 E6".split())):   # mặt trống đồng: bảy băng hoa văn, băng sau rộng hơn băng trước
     v = .55 + .085 * i
     IN(k, .55 + .07 * i); T_(k, v, 52); T_(k, .6 * v, 64, (-.45, .45)[i % 2]); F(dong_, chum(.18 + .11 * i, .5 + .12 * i, 7), k); F(dong_, chieng(.14 + .09 * i, 2.4, 3), k)
     F(fx, boom(.30 + .10 * i, 110, 36.7, 1.0, .6), k)
