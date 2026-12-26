@@ -16,4 +16,5 @@ export const LAND=(()=>{const c=document.createElement('canvas');c.width=NX;c.he
  const put=(i,j,v)=>{if(i>=0&&j>=0&&i<NX&&j<NY)m[j*NX+i]=v};
  for(const [n,lon,lat] of [...vn.hoangsa,...vn.truongsa]){const[a,b]=geo(lon,lat),i=Math.floor(a/CW),j=Math.floor(b/CH);for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++)if(Math.abs(x)+Math.abs(y)<3)put(i+x,j+y,2)}
  return m})();
-export const LABELS=(()=>{const h=geo(113.06,16.28),t=geo(112.28,12.45);return[{t:'Hoàng Sa',x:h[0],y:h[1],sz:50},{t:'Trường Sa',x:t[0],y:t[1],sz:50}]})();
+// labels stand centred above their archipelago, x = centre
+export const LABELS=[{t:'Hoàng Sa',x:1566,y:408,sz:50,w:210},{t:'Trường Sa',x:1672,y:757,sz:50,w:230}];

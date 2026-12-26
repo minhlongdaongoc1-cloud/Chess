@@ -82,7 +82,7 @@ void main(){float a=sh(uML,tL,vP,.004),d=sh(uMD,tD,vP,.012);gl_FragColor=vec4(uB
  // the shuttle's path: accent -> thrown back and forth -> comes to rest on the last thread
  const TH=[[12.62,px(ACC.x),pz(ACC.y),.6,ACC.rot],[12.74,9.6,-2.2,1.9,.1],[13,-9.5,2.9,1.5,0],[13.17,-11.5,2.2,1.6,0],[13+tri,-10.5,0,1.5,0],[13+2*tri,14.5,0,1.5,0],[13.85,17,-1.6,1.7,0],[14,15.5,-2.9,1.6,0],[14+tri,-17,-2.9,1.6,0],[14.5,-19.5,1.5,1.9,0],[14+2*tri,-18,5.8,1.7,0],[15,21,5.8,1.7,0],[15.12,22,5,2.6,.25],[15.36,-14,2,3.4,1.1],[15.667,XL-1.4,0,0,PI/2]];
  const tr=[1,2,3,4].map(k=>track(TH.map(p=>[p[0],p[k]]))),SC=track([[12.62,ACC.s],[13,2.9],[14,3.7],[15,6.2],[15.36,5.4],[15.667,2.45]]);
- return{b0:11.667-1e-4,b1:15.667-1e-4,N:b=>b<12.06?20:b<12.6?12:b>15.1?24:18,scene,ov:false,draw(b,e){
+ return{b0:11.667-1e-4,b1:15.667-1e-4,N:b=>b<12.06?20:b<12.6?12:18,scene,ov:false,draw(b,e){
   const pre=b<12,m=E.io3(ph(b,12.62,13)),rd=E.io3(ph(b,12.60,13.04)),taut=E.i3(ph(b,15.30,15.667));
   const H=lerp(.115,HW*1.03,E.io3(ph(b,12.62,13.0)))*(1+(pre?0:.5*exp(-10*(b-12))*cos((b-12)*30)*(b<12.6?1:0))+.13*kick(b,BT.slice(0,8),9)),nG=grown(b),far=b<12.62?60:0;
   const ext=[X(0)-nG*q-far,X(10)+nG*q+far,Z(-1)-nG*q-far,Z(4)+nG*q+far];
@@ -92,7 +92,7 @@ void main(){float a=sh(uML,tL,vP,.004),d=sh(uMD,tD,vP,.012);gl_FragColor=vec4(uB
   // letters: before 12 they fall in, then hold as the poster, then every stroke straightens into a thread
   strokes.forEach((st,i)=>{const l={...st.l},t=st.t;
    if(pre){if(st.stem!=null){const k=E.i2(clamp(ph(b,11.74,12)*1.10-.02*((st.stem*7)%5)));l.a1=lerp(TOP-1.2,BOT,k);if(l.a1<=l.a0)return}else if(st.arm){const k=E.i3(ph(b,11.86,12));if(st.arm<0){l.a1=lerp(TOP,0,k);l.c1=lerp(l.c0,l.c1,k)}else{l.a0=lerp(BOT,0,k);l.c0=lerp(l.c1,l.c0,k)}}else if(st.diag){const k=E.i3(ph(b,11.84,12));l.a1=lerp(TOP,BOT,k);l.c1=lerp(l.c0,l.c1,k)}else if(st.hbar){l.a1=lerp(l.a0,l.a1,E.i3(ph(b,11.88,12)))}}
-   const o={k:l.k,sg:lerp(l.sg,t.sg,m),li:lerp(l.li,t.li,m)+(l.sg*t.sg<=0?1.5*sin(PI*m)*(1-.35*m):0)};for(const f of['c0','c1','hw'])o[f]=lerp(l[f],t[f],m);const ex=E.i2(ph(b,12.55,13)),lim=round?FULL:23,end=(u,v)=>abs(v)>=FULL?lerp(u,Math.sign(v)*lim,ex):lerp(u,v,m);o.a0=end(l.a0,t.a0);o.a1=end(l.a1,t.a1);
+   const o={k:l.k,sg:lerp(l.sg,t.sg,m),li:lerp(l.li,t.li,m)+(l.sg*t.sg<=0?1.25*E.io3(ph(b,12.57,12.65))*(1-E.io3(ph(b,12.78,13))):0)};for(const f of['c0','c1','hw'])o[f]=lerp(l[f],t[f],m);const ex=E.i2(ph(b,12.62,13)),lim=round?FULL:23,end=(u,v)=>abs(v)>=FULL?lerp(u,Math.sign(v)*lim,ex):lerp(u,v,m);o.a0=end(l.a0,t.a0);o.a1=end(l.a1,t.a1);
    const c0=st.col=='r'?(pre?COL.w:COL.r):COL.b,c1=t.k?COL.r:COL.b;const R=round?Bn:A,row=t.k?Math.round(t.c0/q+1):null;
    if(c0===c1||pre){o.col=c0;put(R,o,row)}else{const e=E.i2(ph(b,12.66,12.97)),mid=(l.a0+l.a1)/2,r0=lerp(l.a0,mid,e),r1=lerp(l.a1,mid,e),at=(x)=>lerp(o.c0,o.c1,clamp((x-o.a0)/(o.a1-o.a0||1))),cut=(u,v,col)=>{if(v-u>.02)put(R,{...o,a0:u,a1:v,c0:at(u),c1:at(v),col},row)};cut(o.a0,r0,c1);cut(r0,r1,c0);cut(r1,o.a1,c1)}});A.done(n);
   for(const x of extras){const T0=.30,t=b-x.t+(x.k?0:.06);if(t<-T0)continue;const p=ph(t,-T0,0),fall=E.i2(ph(t,-.12,0)),o={k:x.k,c0:x.k?Z(x.i):X(x.i),hw:HW,sg:x.k?1:-1,am:fall,li:(1-fall)*(x.k?4.4:2.2),col:COL[x.col]};o.c1=o.c0;const head=lerp(-FULL,FULL,.35*p+.65*E.io3(p));if(x.dir>0){o.a0=-FULL;o.a1=head}else{o.a0=-head;o.a1=FULL}put(Bn,o,x.k?x.i:null)}Bn.done(nb);

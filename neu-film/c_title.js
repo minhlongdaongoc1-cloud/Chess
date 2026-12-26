@@ -24,7 +24,9 @@ let TT;const setup=()=>TT??=(()=>{
  return{wd,s:k100,cap,pos,ref,lob,base,A0,dh}})();
 // ---------------------------------------------------------------- the string (same recipe as the opening)
 const curve=(g,n,amp,y)=>{g.beginPath();g.moveTo(-60,y);const N=n*48,x0=960-LEN/2;for(let i=0;i<=N;i++){const k=min(n-1,floor(i/48)),v=(1-cos(PI*(i-k*48)/48))/2;g.lineTo(x0+(k+v)/n*LEN,y+amp*pow(abs(sin(PI*v)),.55)*(k%2?-1:1))}g.lineTo(1980,y)};
-const halo=(g,k,ga)=>{g.strokeStyle='#ff9a1a';for(const[w,a]of[[64,.030],[40,.045],[24,.075],[13,.13],[7,.24]]){g.globalAlpha=ga*min(1,a*k);g.lineWidth=w;g.stroke()}};
+// soft light around a curve: same energy as in the opening, in fine steps so that it does not band while the string rests
+const HW=[72,62,53,45,38,32,26.5,22,18,14.5,11.5,9,7],HA=HW.map((w,i)=>{const f=r=>.56*exp(-r/7.4);return f(w/2)-(i?f(HW[i-1]/2):0)});
+const halo=(g,k,ga)=>{g.strokeStyle='#ff9a1a';HW.forEach((w,i)=>{g.globalAlpha=ga*min(1,HA[i]*k);g.lineWidth=w;g.stroke()})};
 function vib(g,o){const{n,A,y}=o,ga=g.globalAlpha,M=o.M??26,lw=o.lw??4.6,vis=clamp(A/(o.vis??26));g.lineJoin='round';g.lineCap='butt';
  if(A>.5){const gr=g.createLinearGradient(0,y-A,0,y+A),B=o.tone??'11,88,181',h=o.haze??.42;gr.addColorStop(0,`rgba(${B},${h*.24})`);gr.addColorStop(.5,`rgba(${B},${h})`);gr.addColorStop(1,`rgba(${B},${h*.24})`);
   g.beginPath();const x0=960-LEN/2,N=n*48,pt=(i,s)=>{const k=min(n-1,floor(i/48)),v=(1-cos(PI*(i-k*48)/48))/2;g.lineTo(x0+(k+v)/n*LEN,y+s*A*pow(abs(sin(PI*v)),.55))};for(let i=0;i<=N;i++)pt(i,1);for(let i=N;i>=0;i--)pt(i,-1);g.closePath();g.fillStyle=gr;g.globalAlpha=ga*vis;g.fill();
@@ -38,7 +40,7 @@ function vib(g,o){const{n,A,y}=o,ga=g.globalAlpha,M=o.M??26,lw=o.lw??4.6,vis=cla
 // ---------------------------------------------------------------- scene
 export function title(){
  return{b0:52,b1:60,N:b=>b<53.2?16:b>53.4&&b<54.1?18:b>=58?14:8,draw(b,e){const g=e.g,S=setup(),t=b-52,t8=b-58;
-  g.fillStyle=css(C.navy,C.night,lerp(.42,1,E.ioS(ph(b,52.6,59))));g.fillRect(0,0,1920,1080);Object.assign(e.post,{bloom:0,vg:.24,gr:.022});
+  g.fillStyle=css('#091e40',C.night,E.ioS(ph(b,52.2,59)));g.fillRect(0,0,1920,1080);Object.assign(e.post,{bloom:0,vg:.24,gr:.022});
   const A4=S.A0*(1-.10*(1-exp(-5*t)))*(1-E.io3(ph(t,.34,1.0)))*lerp(.3,1,E.o3(clamp(t/.05)))*(1+.05*exp(-t*14)*cos(t*40));
   const A1=t8>0?52*exp(-t8*1.45)*(1-E.ioS(ph(t8,.9,1.62)))*lerp(.3,1,clamp(t8/.04)):0;
   // the words push off: they fly up, the string recoils down

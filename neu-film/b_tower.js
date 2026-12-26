@@ -6,7 +6,7 @@ export const P=.4,R=48*P/(2*Math.PI);
 const {sin,cos,PI,abs,min,max,exp}=Math;
 const f3=x=>x.toFixed(5),v4=a=>`vec4(${a.map(f3).join(',')})`;
 // ---- cross-sections (x,z,nx,nz) of one slat about its own axis: C = round thread, T = triangular prism, F = fin
-const w=.389,ch=.012,rin=w/(2*Math.sqrt(3)),FW=.13,FD=.62; // face width, chamfer, inradius, fin half width / depth
+const w=.389,ch=.012,rin=w/(2*Math.sqrt(3)),FW=.105,FD=.62; // face width, chamfer, inradius, fin half width / depth
 const cT=[],cF=[],cC=[],face=[];
 for(let e=0;e<6;e++){const a=e*PI/3;
  if(e%2==0){const n=[sin(a),cos(a)],t=[cos(a),-sin(a)];for(const s of[-1,1])cT.push([n[0]*rin+t[0]*s*(w/2-ch),n[1]*rin+t[1]*s*(w/2-ch),...n])}else cT.push(null,null)}
@@ -23,7 +23,7 @@ function slatGeo(ys){const pos=[],uv=[],nor=[],idx=[];ys.forEach((y,j)=>{for(let
 export function slats(){
  const masks=[0,1,2,3].map(i=>paintTex(2880,1620,g=>{g.fillStyle='#000';g.fillRect(0,0,2880,1620);g.scale(1.5,1.5);g.globalCompositeOperation='lighter';paintFace(g,i,{name:'#f00',year:'#0f0'});kinhTe(g,'#00f','#00f')}));
  const u={kA:{value:masks[0]},kB:{value:masks[1]},kDir:{value:1},kMode:{value:0},kT0:{value:0},kT1:{value:1},kDur:{value:.3},kNow:{value:0},kSwell:{value:0},kFin:{value:0},kWrap:{value:0},kAnch:{value:1},kLift:{value:0},
-  kBgA:{value:new T.Color()},kBgB:{value:new T.Color()},kNaA:{value:new T.Color()},kNaB:{value:new T.Color()},kYeA:{value:new T.Color()},kYeB:{value:new T.Color()},kK1A:{value:new T.Color()},kK1B:{value:new T.Color()},kK2A:{value:new T.Color()},kK2B:{value:new T.Color()},kThr:{value:lin(C.blue)},kTop:{value:1e3},kSh:{value:lin('#3E78C9')}};
+  kBgA:{value:new T.Color()},kBgB:{value:new T.Color()},kNaA:{value:new T.Color()},kNaB:{value:new T.Color()},kYeA:{value:new T.Color()},kYeB:{value:new T.Color()},kK1A:{value:new T.Color()},kK1B:{value:new T.Color()},kK2A:{value:new T.Color()},kK2B:{value:new T.Color()},kThr:{value:lin(C.blue)},kTop:{value:1e3},kSh:{value:lin('#1F62C4')}};
  const decl=Object.entries(u).map(([k,v])=>`uniform ${v.value.isTexture?'sampler2D':v.value.isColor?'vec3':'float'} ${k};`).join('');
  const surf=`${arr('cT','vec4',cT)}${arr('cF','vec4',cF)}${arr('cC','vec4',cC)}${arr('cId','float',face)}${arr('cA','float',across)}
 float ez(float t){t=clamp(t,0.,1.);return t<.5?4.*t*t*t:1.-pow(2.-2.*t,3.)*.5;}
@@ -52,7 +52,7 @@ vec3 albedo(vec3 base,vec2 uv0,vec3 P,vec3 n,inout float gloss,inout float emi){
  c=mix(kThr,c,smoothstep(.02,.55,vX.w));
  c+=vec3(1.,.97,.92)*st*fr*1.5*(1.-kFin)*smoothstep(.5,1.,vX.w);
  gloss*=1.-kFin;emi=.30*(1.-kFin);
- if(kFin>0.){float g=smoothstep(-19.,-.5,P.y),sd=vX.z<.5?0.:1.;vec3 f=mix(c*mix(vec3(.36,.52,.86),vec3(1.12),g),kSh*mix(.18,.75,g),sd);c=mix(c,f,kFin);emi=mix(emi,.62,kFin);}
+ if(kFin>0.){float g=smoothstep(-19.,-.5,P.y),sd=vX.z<.5?0.:1.;vec3 f=mix(c*mix(vec3(.76,.82,.98),vec3(1.24),g),kSh*mix(.10,.80,g),sd);c=mix(c,f,kFin);emi=mix(emi,.62,kFin);}
  return c;}`;
  u.kSplit={value:KTsplit};
  const m=custom({surf,albedo,decl:decl+'uniform float kSplit;',uniforms:u,gloss:.35,side:T.DoubleSide});
@@ -64,5 +64,5 @@ const FC=[[C.navy,C.white,C.gold,C.white,C.white],[C.red,C.white,C.gold,C.white,
 export function wallState(s,b){const u=s.u,k=b<21?1:b<22?2:b<23.5?3:4,pair=(n,c)=>{u['k'+n].value.set(c)};
  const land=20+k,a=k-1; // the wave that lands on `land` turns composition a into a+1
  const z=min(3,a+1);u.kA.value=s.masks[a];u.kB.value=s.masks[z];['Bg','Na','Ye','K1','K2'].forEach((n,i)=>{pair(n+'A',FC[a][i]);pair(n+'B',FC[z][i])});
- u.kNow.value=k==4?0:b;u.kT1.value=land;u.kT0.value=land-.52;u.kDur.value=.25;u.kDir.value=[1,-1,1,1][a];u.kMode.value=min(a,2);u.kLift.value=.55;
- u.kSwell.value=E.oX(clamp((b-20)/.30));u.kAnch.value=b<23.4?1:0}
+ u.kNow.value=k==4?0:b;u.kT1.value=land;u.kT0.value=land-.46;u.kDur.value=.25;u.kDir.value=[1,-1,1,1][a];u.kMode.value=min(a,2);u.kLift.value=.55;
+ u.kSwell.value=E.o3(clamp((b-20)/.36));u.kAnch.value=b<23.4?1:0}

@@ -53,6 +53,9 @@ vec4 cell(vec2 c){vec2 k=c+HOME;if(k.x<0.||k.y<0.||k.x>=${NX}.||k.y>=${NY}.)retu
 // 3-ply section, radius 1: x across, ph twist, tp = per-ply taper (1 = full) -> (height, local normal, ply id, ply angle)
 // result.w = packed: we also return sin,cos of the ply angle through globals
 float gS,gC;
+// free end of the golden thread: the plies stay twisted together and taper to one rounded end
+vec3 TIP(float q){return pow(clamp(vec3(q-.02,q-.14,q-.08)/1.5,0.,1.),vec3(.56));}
+float TSP(float q){return mix(.42,1.,smoothstep(0.,1.5,q));}
 vec3 tre(float x,float ph,vec3 tp,float sp){vec3 o=vec3(-9.,0.,0.);float s=sin(ph),c=cos(ph);for(int k=0;k<3;k++){float r=PR*(k==0?tp.x:k==1?tp.y:tp.z);float d=(x-PC*sp*s)/max(r,.001);if(r>.01&&abs(d)<1.){float h=PC*sp*c+r*sqrt(1.-d*d);if(h>o.x){o=vec3(h,d,float(k));gS=s;gC=c;}}float s2=-.5*s+.8660254*c;c=-.5*c-.8660254*s;s=s2;}return o;}
 // outline of the same section on one side (sg = +-1)
 float sil(float ph,vec3 tp,float sp,float sg){float s=sin(ph)*sg,c=cos(ph)*sg,o=-9.;for(int k=0;k<3;k++){float r=PR*(k==0?tp.x:k==1?tp.y:tp.z);if(r>.01)o=max(o,PC*sp*s+r);float s2=-.5*s+.8660254*c;c=-.5*c-.8660254*s;s=s2;}return o;}
@@ -61,7 +64,7 @@ float weftZ(float x,float j){return uCr*cs(x/uP+j);}
 float warpZ(float y,float i){return -uCr*cs(y/(uP*AS)+i);}
 bool lone(float i,float j){return uSolo>.5&&(abs(i)>.5||abs(j)>.5);}
 float hs2(vec2 X){float i=floor(X.x/uP+.5),j=floor(X.y/(uP*AS)+.5);float dx=X.x-i*uP,dy=X.y-j*uP*AS;float a=-9.,b=-9.;
- if(abs(dx)<.5&&!(uSolo>.5&&abs(i)>.5))a=warpZ(X.y,i)+sqrt(.25-dx*dx);if(abs(j)<.5){float tq=uTip.x-X.x,r=.47*sqrt(clamp((tq-.12)/1.1,0.,1.));dy-=.16*(1.-r*2.);if(abs(dy)<r)b=weftZ(X.x,j)+uTip.y+sqrt(r*r-dy*dy);}else if(abs(dy)<.5&&uSolo<.5)b=weftZ(X.x,j)+sqrt(.25-dy*dy);return max(a,b);}
+ if(abs(dx)<.5&&!(uSolo>.5&&abs(i)>.5))a=warpZ(X.y,i)+sqrt(.25-dx*dx);if(abs(j)<.5){float tq=uTip.x-X.x,r=.48*pow(clamp((tq-.05)/1.5,0.,1.),.56);if(abs(dy)<r)b=weftZ(X.x,j)+uTip.y+sqrt(r*r-dy*dy);}else if(abs(dy)<.5&&uSolo<.5)b=weftZ(X.x,j)+sqrt(.25-dy*dy);return max(a,b);}
 // stray silk filaments lifting off a thread: d = distance outside its real outline (radii), a along in diameters. returns coverage
 float hairs(float d,float a,float seed,float px){float o=0.;if(d<-.10||d>.36)return 0.;float L=.15,c0=floor(a/L);for(int k=-2;k<=2;k++){float id=c0+float(k)+seed;float a0=(c0+float(k)+h1(id*1.7+3.))*L,l=.11+.27*h1(id*2.3+11.),hh=.05+.30*pow(h1(id*3.1+5.),4.);float t=(a-a0)/l;if(abs(t)>1.)continue;t+=.45*(1.-t*t)*(h1(id+.7)-.5)*2.;float e=-.05+hh*(1.-t*t);float sl=hh*abs(t)/l;float w=abs(d-e)*px*.5/sqrt(1.+sl*sl);o=max(o,smoothstep(1.15,.25,w)*(.25+.75*h1(id*5.3)));}return o;}
 // one look at the weave at X (diameters, y down). out: height, warp?, section, across
@@ -75,7 +78,7 @@ Hit look(vec2 X,vec2 Xg){float px=uD_;float fd=smoothstep(5.,16.,px);Hit H;H.h=-
  if(uSolo>.5){if(abs(i)>.5)dx=9.;if(abs(j)>.5)dy=9.;}
  float zw=warpZ(X.y,i),zf=weftZ(Y.x,j)+(G?uTip.y:0.);float tw=2.*PI/uTw;
  float cw=abs(dx)<1.?zw+.5*sqrt(1.-dx*dx):-9.,cf=abs(dy)<1.?zf+.5*sqrt(1.-dy*dy):-9.;
- vec3 tp=vec3(1.);float sp=1.;bool open=false;if(G){float q=uTip.x-Y.x;if(q<0.)cf=-9.;tp=sqrt(clamp(vec3(q-.05,q-.42,q-.24)/.95,0.,1.));sp=1.+.55*smoothstep(1.4,0.,q);if(q>=0.&&q<2.&&abs(dy)<1.6)cf=max(cf,zf+.1);open=q<2.;}
+ vec3 tp=vec3(1.);float sp=1.;bool open=false;if(G){float q=uTip.x-Y.x;if(q<0.)cf=-9.;tp=TIP(q);sp=TSP(q);if(q>=0.&&q<2.&&abs(dy)<1.6)cf=max(cf,zf+.1);open=q<2.;}
  H.i=i;H.j=j;
  if(fd<=0.){if(open)cf=min(cf,-9.);H.W=cw>cf;H.h=max(cw,cf);H.d=H.W?dx:dy;H.S=vec3(-9.,0.,0.);return H;}
  vec3 A=vec3(-9.),B=A;vec2 aa,ab;float hw=-9.,hf=-9.;
@@ -104,7 +107,7 @@ void main(){vec2 s=vec2(gl_FragCoord.x,uRes*1080.-gl_FragCoord.y)/uRes+uJ;
    m=normalize(m-T1*dot(m,T1));m=normalize(m+vec3(ta*.62,0.,0.));n=normalize(mix(n0,m,fd));
    oc=mix(1.,.06+.94*smoothstep(.50,.94,length(vec2(d,S.x))),fd);D=normalize(mix(vec3(0.,1.,0.),T1,.55)+vec3(ta*.18,0.,0.));}
   vec3 nW=normalize(ac*n.x+ax*n.y+up*n.z),DW=normalize(ac*D.x+ax*D.y+up*D.z);
-  vec4 t=cell(vec2(i,j));float far=smoothstep(60.,24.,px),rk=mix(W?creep(vec2(i,Y.y/pt),i,tone):creep(vec2(Y.x/ps,j),j+400.,tone),rank(vec2(i,j)),far),g=t.r*smoothstep(-.035,.035,uFront-rk),v=.84+.32*h1((W?i:j+300.)+11.);
+  vec4 t=cell(vec2(i,j));float far=smoothstep(60.,24.,px),rk=mix(W?creep(vec2(i,Y.y/pt),i,tone):creep(vec2(Y.x/ps,j),j+400.,tone),rank(vec2(i,j)),far),g=t.r*max(smoothstep(-.035,.035,uFront-rk),t.g*step(24.,uFront)),v=.84+.32*h1((W?i:j+300.)+11.);
   vec3 alb;float home=0.;
   if(W){alb=uBlue*v;if(abs(i)<.5){vec3 t3=S.z<.5?uBlue*1.25:S.z<1.5?uRed:uGold;alb=mix(alb,mix((uBlue+uRed+uGold)/3.,t3,fd),uTri);home=uTri;}alb=mix(alb,uAmber*v,g*(1.-home));}
   else{alb=mix(uNavy*1.6+uBlue*.12,uRed*.80,smoothstep(9.,60.,px))*v;if(abs(j)<.5){alb=mix(alb,uGold,uGW);}alb=mix(alb,uGold*(.92+.16*(v-.84)/.32),g);}
@@ -124,7 +127,7 @@ void main(){vec2 s=vec2(gl_FragCoord.x,uRes*1080.-gl_FragCoord.y)/uRes+uJ;
  if(uFuzz>0.){float ptw=2.*PI/uTw;vec2 X2=X-LX*(uLens.w*X.y-.45);float dw=(X2.x-uVib.x)*2.,sg=dw<0.?-1.:1.;
    if(abs(dw)<1.4&&abs(dw)>.7&&!(H.h>-5.&&!H.W&&H.j==0.)){float ph=ptw*X2.y+.35,ha=hairs(abs(dw)-sil(ph,vec3(1.),1.,sg),X2.y,dw<0.?0.:57.,px);
     if(ha>0.){float a3=mod((sg*1.5708-ph)/2.0943951+.5,3.);vec3 hc=a3<1.?uBlue*1.4:a3<2.?uRed:uGold;col=mix(col,(hc*.85+.05)*(dw<0.?1.05:.34)*uKey+uRimC*(dw<0.?0.:.22),ha*.6*uFuzz);}}
-   float dg=Xg.y*2.,q=uTip.x-Xg.x;sg=dg<0.?-1.:1.;if(q>0.&&abs(dg)<1.6&&abs(dg)>.3){vec3 tp=sqrt(clamp(vec3(q-.05,q-.42,q-.24)/.95,0.,1.));float sp=1.+.55*smoothstep(1.4,0.,q);
+   float dg=Xg.y*2.,q=uTip.x-Xg.x;sg=dg<0.?-1.:1.;if(q>0.&&abs(dg)<1.6&&abs(dg)>.3){vec3 tp=TIP(q);float sp=TSP(q);
     float hb=hairs(abs(dg)-sil(ptw*(Xg.x-uTip.z),tp,sp,sg),Xg.x-uTip.z,dg<0.?300.:371.,px*uTip.w);if(hb>0.)col=mix(col,(uGold*.9+.07)*(dg<0.?1.20:.42)*uKey,hb*.62*uFuzz/(1.+zg*zg*3.));}}
  float R=length(r0),e=uLit.x*exp(-R*R/(uLit.y*uLit.y));e*=1.+uLit.w*exp(-pow((R-uLit.z)/(50.+uLit.z*.16),2.));
  gl_FragColor=vec4((H.h>-5.||uFuzz>0.)?mix(col,col*e,H.h>-5.?1.:0.):col,1.);}`});

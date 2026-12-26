@@ -2,7 +2,7 @@
 import {text,serif,gw,layout,paintTex,CAP} from './engine.js';
 export const CW=1728,X0=96; // measure
 const fit=(s,cap,w)=>{let a=-.05,b=1.2;for(let i=0;i<30;i++){const m=(a+b)/2;let q=0;for(const c of s)q+=gw(c,m,1);q*cap/CAP()<w?a=m:b=m}return a}; // width axis that makes s exactly w px wide
-export const K1=222,K2=354,Y1=368,Y2=975;      // caps and baselines of the two rows (Ọ dot and Ố accent clear each other by 15 px)
+export const K1=222,K2=338,Y1=368,Y2=958;      // caps and baselines of the two rows (Ọ dot and Ố accent clear each other by 23 px, Ạ dot 39 px above the edge)
 export const KT={cap:K1,x:X0+CW,y:Y1,wd:.2};      // KINH TẾ, right aligned
 const NAMES=['TÀI CHÍNH','KẾ HOẠCH','QUỐC DÂN','QUỐC DÂN'],YEAR=['1956','1965','1985','2024'];
 export function paintFace(g,i,cols){const ktw=layout('KINH TẾ',K1,{wd:KT.wd}).W;

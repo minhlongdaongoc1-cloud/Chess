@@ -24,14 +24,14 @@ export const boatX=b=>-330+ST.reduce((s,t,k)=>s+(b>t?DX[k]*(1-exp(-3.1*(b-t))):0
 const camX=b=>760*(b-8)+ST.reduce((s,t)=>s+(b>t?620*(1-exp(-3.1*(b-t))):0),0)-1500*exp(-5*(b-8));
 const calm=b=>E.ioS(ph(b,8.0,8.5))*(1-E.io3(ph(b,9.36,9.72)));
 const Yi=i=>lerp(YH+58,1150,pow(i/(n-1),1.62)),IB=17.4;                    // boat rides between line 17 and 18
-function height(X,Zd,b){return .56*sin(X*.0039+Zd*.95+b*2.2)+.30*sin(X*.0075-Zd*1.25+b*3.7+1.3)+.16*sin(X*.0151+Zd*2.3+b*5.9)}
+function height(X,Zd,b){const f=min(1,2.6/Zd);return .56*sin(X*.0039+Zd*.95+b*2.2)+.30*f*sin(X*.0075-Zd*1.25+b*3.7+1.3)+.16*f*f*sin(X*.0151+Zd*2.3+b*5.9)}
 export function lineY(i,x,b){const y0=Yi(i),S=(y0-YH)/K,X=(x-960)/S+camX(b);let h=height(X,1/S,b)*50*S*calm(b);
  const d=(i-IB)/3.1,bx=boatX(b),u=x-bx,near=exp(-d*d),str=.55+kick(b,ST,2.6);
  h+=near*calm(b)*(-20*str*exp(-pow((u-150)/90,2))+16*str*exp(-pow((u+30)/150,2))+(u<-120?15*str*sin((u+120)*.030)*exp((u+120)/560):0));return y0+h}
 const bands=()=>{const L=lay(),s=s3,b=y=>BASE3-y*s;return[[b(1072),b(984),3],[b(906),b(748),6],[b(688),b(510),7],[b(434),b(261),7],[b(178),b(0),7]]};
 let TG;const target=i=>(TG??=bands().flatMap(([a,z,k])=>Array.from({length:k},(_,j)=>({y:a+(j+.5)/k*(z-a),h:(z-a)/k}))))[i];
 function drawLine(g,i,b,fillBelow){const q=E.io3(ph(b,9.46+.010*abs(i-15),9.86)),S=(Yi(i)-YH)/K,t=target(i),v0=1-E.o3(ph(b,8,8.42)),uy=(i+.5)*36,lw=lerp(lerp(1.5,13.5,pow(S,1.05)),2.6,v0)*(1-q)+(t.h+1.2)*pow(q,2.2);
- g.beginPath();const st=calm(b)<=0?1920:24;for(let x=-40;x<=1960;x+=st){const y=lerp(lerp(lineY(i,x,b),uy,v0),t.y,q);x>-40?g.lineTo(x,y):g.moveTo(x,y)}if(st>100){g.lineTo(1960,lerp(lerp(lineY(i,1960,b),uy,v0),t.y,q))}
+ g.beginPath();const st=calm(b)<=0?1920:12;for(let x=-40;x<=1960;x+=st){const y=lerp(lerp(lineY(i,x,b),uy,v0),t.y,q);x>-40?g.lineTo(x,y):g.moveTo(x,y)}if(st>100){g.lineTo(1960,lerp(lerp(lineY(i,1960,b),uy,v0),t.y,q))}
  g.strokeStyle=C.white;g.lineWidth=lw;g.globalAlpha=lerp(lerp(.62,1,S),1,q);g.stroke();g.globalAlpha=1}
 // golden thread behind the boat
 function wake(g,b){const bx=boatX(b)-150,tail=lerp(-60,2300,E.i3(ph(b,9.42,9.78)));if(tail>bx)return;const p=()=>{g.beginPath();for(let x=tail;x<bx+30;x+=16)g.lineTo(x,lineY(IB,x,b)+4);g.lineTo(bx+30,lineY(IB,bx+30,b)+4)};g.strokeStyle=C.gold;g.lineCap='round';p();g.lineWidth=9;g.stroke();g.strokeStyle='#ffe3a3';p();g.lineWidth=3;g.stroke();g.lineCap='butt'}
@@ -54,7 +54,7 @@ export default eng=>{const scene=new T.Scene(),boat=shuttle();scene.add(boat);
   const river=b<9.86,sail=b<9.9;
   if(river){for(let i=0;i<n;i++)if(i<IB||b>9.75)drawLine(g,i,b);if(b<9.8)wake(g,b)}
   else{const hit=b>10?10*exp(-7*(b-10))*cos((b-10)*36):0,z=1+.016*E.o2(ph(b,10,11.6))*(1-E.i3(ph(b,11.44,11.667)));g.save();g.translate(960+hit,540);g.scale(z,z);g.translate(-960,-540);g.beginPath();drawTe(g,b,1-E.i2(ph(b,DOCK-.05,DOCK+.03)));g.fillStyle=C.white;g.fill();
-   const cp=ph(b,10.10,10.36),out=E.i3(ph(b,11.50,11.66));if(cp>0){const xs=exp(log(12)*(1-E.o3(cp)))*exp(log(14)*out),x0=lay().T3[2][0];g.save();g.beginPath();g.rect(0,900,1920,180);g.clip();g.translate(x0,992);g.scale(xs,1);g.globalAlpha=1-out;const w=serif(g,'tế',0,0,70,C.white,{w:700});serif(g,'(đgt.) qua sông, sang ngang; cứu giúp',w+20,0,70,C.white,{w:430});g.restore()}g.restore()}
+   const cp=ph(b,9.89,10.06),out=E.i3(ph(b,11.585,11.665));if(cp>0){const xs=exp(log(12)*(1-E.o3(cp)))*exp(log(14)*out),x0=lay().T3[2][0];g.save();g.beginPath();g.rect(0,900,1920,180);g.clip();g.translate(x0,996);g.scale(xs,1);g.globalAlpha=1-out;const w=serif(g,'tế',0,0,80,C.white,{w:700});serif(g,'(đgt.) qua sông, sang ngang; cứu giúp',w+24,0,80,C.white,{w:430});g.restore()}g.restore()}
   // the boat
   let x,y,r,tilt,s,glow=.10;if(sail){x=boatX(b);y=lineY(IB,x,b);const sl=(lineY(IB,x+150,b)-lineY(IB,x-150,b))/300;r=-Math.atan(sl)*.9+.17*kick(b,ST,5)*(1-exp(-18*max(0,b-ST.filter(t=>t<=b).pop())));y-=16;tilt=.92;s=2.35}
   else{const d=dockPos(b),t=ph(b,DOCK-.36,DOCK),q=E.i2(t);if(t<=0){x=2600;y=300;r=0;tilt=PI/2;s=2.35}else{const k=1-q;x=d.x+1500*k;y=d.y-90*sin(PI*q)*k-160*k*k;r=lerp(-.55,d.r,E.io3(t));tilt=lerp(1.0,PI/2,E.ioS(t));s=lerp(2.35,d.s,q);

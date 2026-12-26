@@ -17,7 +17,7 @@ export function braid(){
   const sg=R.seg,shr=lerp(1,FINAL.r/(r*1.95),q);
   for(let i=0;i<3;i++){const o=i*TAU/3,sd=i==0?0:i==1?1:-1;
    R.set(i,u=>{const y=lerp(Ylo,Yhi,u),yy=yc+(y-yc)*(1-.32*taut),h=max(0,y-yf-.2),lim=max(Y0,yf);
-    const ff=K*smin(max(yy,Y0),b>=T1?1e3:lerp(lim+.25,1e3,taut*taut),.9),p=ff-K*Y0+o;
+    const ff=K*smin(max(yy,Y0),b>=T1?1e3:lerp(lim+.25*E.ioS(ph(b,32,32.25)),1e3,taut*taut),.9),p=ff-K*Y0+o;
     const A=1+fan*pow(h/2.5,1.65),Bz=1+fan*pow(h/3.4,1.5),s=1-.20*taut;
     let x=a*A*s*sin(p),z=bz*Bz*s*sin(2*p)+hitV*sd;
     if(enter>0)x+=sd*(13*enter+.06*enter*(y-2)*(y-2));
@@ -27,9 +27,9 @@ export function braid(){
   R.done();const done=q>.80;R.mesh.visible=!done;th.mesh.visible=done;if(done){th.set(0,[yc,0,0,0],[0,0,0,0],C.white,FINAL.r*lerp(1.5,1,ph(q,.8,1)));th.done()}
   // ---------------- camera: rides with the fell, dives below it, orbits and rolls, then is thrown back by the snap
   const d=kf(b,[[31.86,22],[32,21],[33,9.5,E.io3],[34,7,E.ioS],[35.1,5.6,E.ioS],[T1,10,E.i2],[T1+.26,FINAL.D,E.o3]]);
-  const el=kf(b,[[32.1,0],[33.1,-.42,E.ioS],[34.2,-.80,E.ioS],[35.0,-.62,E.ioS],[T1,0,E.io3]]),az=kf(b,[[32.1,0],[33.2,.55,E.ioS],[35.1,TAU*.80,E.ioS],[T1,TAU,E.io3]]),rl=kf(b,[[32.1,0],[33.3,-.38,E.ioS],[34.6,.5,E.ioS],[T1,0,E.io3]]);
-  const ce=cos(el),p=[sin(az)*ce*d,yc+sin(el)*d,cos(az)*ce*d],sx=.13*E.ioS(ph(b,32,32.5))*(1-E.ioS(ph(b,33.9,34.5)));
+  const el=kf(b,[[32.1,0],[33.1,-.26,E.ioS],[34.2,-.44,E.ioS],[35.0,-.34,E.ioS],[T1,0,E.io3]]),az=kf(b,[[32.1,0],[33.2,.55,E.ioS],[35.1,TAU*.80,E.ioS],[T1,TAU,E.io3]]),rl=kf(b,[[32.1,0],[33.3,-.38,E.ioS],[34.6,.5,E.ioS],[T1,0,E.io3]]);
+  const ce=cos(el),p=[sin(az)*ce*d,yc+sin(el)*d,cos(az)*ce*d],sx=.185*E.ioS(ph(b,32,32.5))*(1-E.ioS(ph(b,33.9,34.5)));
   e.look(p,[0,yc,0],30,{roll:rl,sx,ap:b>32.3&&b<T1?.10*ph(b,32.3,33):0});
-  Object.assign(L,{bg:C.night,key:1.55,sky:.5,amb:.05,keyC:'#fff0dc',skyC:'#a9c4ff',F:{x:0,y:yc,z:0,r:clamp(d*.55,6,11),d:50}});L.dir=[-.55,.62,.6];Object.assign(e.post,{bloom:.25,vg:.28});return 1}
- const over=(b,e)=>{const k=ph(b,32,32.22),o=ph(b,33.95,34.15);if(k<=0||o>=1)return;const g=e.g;g.save();g.beginPath();g.rect(0,840-40,1920,150);g.clip();serif(g,'Ba trường, một sợi.',118,930+(1-E.o4(k))*150-E.i3(o)*170,92,C.white,{w:430,ls:-.01});g.restore()};
+  Object.assign(L,{bg:C.night,fa:d+4,fb:d+17,key:1.55,sky:.5,amb:.05,keyC:'#fff0dc',skyC:'#a9c4ff',F:{x:0,y:yc,z:0,r:clamp(d*.55,6,11),d:50}});L.dir=[-.55,.62,.6];Object.assign(e.post,{bloom:.25,vg:.28});return 1}
+ const over=(b,e)=>{const k=ph(b,32,32.22),o=ph(b,33.95,34.15);if(k<=0||o>=1)return;const g=e.g;g.save();g.beginPath();g.rect(0,840-40,1920,150);g.clip();serif(g,'Ba trường, một sợi.',118,930+(1-E.o4(k))*150-E.i3(o)*170,80,C.white,{w:430,ls:-.01});g.restore()};
  return{sc,draw,over}}

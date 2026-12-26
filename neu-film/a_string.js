@@ -63,38 +63,41 @@ function A1(g,b,e){const i=min(3,Math.floor(b)),t=b-i;LX=LEN[i];g.fillStyle=C.ni
  let z=1+.055*exp(-t*9)*(i?1:.0)+.03*t,rot=0,px=960,py=540;
  if(i==3){const p=ph(b,3.36,4);rot=PI/2*(E.i3(p)*.55+.45*pow(p,2.1))-.045*sin(PI*clamp(p/.42))*(p<.42?1:0);const x0=stems()[0];px=x0;z=1+.05*exp(-t*9)*(1-p)+.03*(t-p*t)}
  g.save();if(i==3){g.translate(px,py);g.rotate(rot);g.scale(z,z);g.translate(960-px,0)}else{g.translate(960,540);g.scale(z,z)}
- vib(g,{n:i+1,A,t:t*BEAT,sh:t*2.6,hot,P:A>2.5?wordPath(WORDS[i],A,AMP[i],FIT[i],1):null,tent:h?{u:PU[min(3,i+1)],h}:null,M:26,lw:4.6});g.restore()}
+ vib(g,{n:i+1,A,t:t*BEAT,sh:t*2.6,hot,P:A>2.5?wordPath(WORDS[i],A,AMP[i],FIT[i],1):null,tent:h?{u:PU[min(3,i+1)],h}:null,M:26,lw:4.6*(i==3?1+2.6*pow(ph(b,3.42,3.98),1.3)*(1-ph(b,3.985,4)):1)});g.restore()}
 
-// strings land one per triplet on the stems of KINH; each peels off its neighbour, bows, lands, rings
+// strings land one per triplet on the stems of KINH; each peels off its neighbour, is pulled aside, let go on the beat: a wide lens of light that lights the stage
+const PULL=96,lens=(g,c,a)=>{const S=samp(1);g.beginPath();for(const[u,v]of S)g.lineTo((u-.5)*LX,c*sin(PI*u)+a*v);for(let i=S.length-1;i>=0;i--)g.lineTo((S[i][0]-.5)*LX,c*sin(PI*S[i][0])-a*S[i][1]);g.closePath()};
 function A2a(g,b,e){LX=2000;g.fillStyle=C.night;g.fillRect(0,0,1920,1080);e.post.bloom=0;e.post.vg=.24;const X=stems();
- const fall=ph(b,5.70,6),ys=exp(log(16)*(1-pow(fall,1.7))),sw=lerp(.035,1,E.i3(ph(b,5.68,5.95))),un=E.i2(ph(b,5.80,6));
- const settle=t=>.055*exp(-7*t)*sin(t*22);
+ const fall=ph(b,5.70,6),ys=exp(log(16)*(1-pow(fall,1.7))),sw=lerp(.035,1,E.i3(ph(b,5.68,5.95))),un=E.i2(ph(b,5.80,6)),gone=1-ph(b,5.74,5.92);
+ const settle=t=>.04*exp(-8*t)*sin(t*22),st=strings.map((T0,k)=>{const t=b-T0,r=t<0?0:E.o3(clamp(t/.05)),A=t<0?0:PULL*exp(-1.75*t),p=ph(t,-.23,0);return{t,k,A:A*(k?r:lerp(.35,1,r)),bow:k?(t<0?-PULL*sin(PI*pow(p,.8)*.5)*p:-A*(1-r)):0,x:k&&t<0?lerp(X[k-1],X[k],pow(p,2.3)):X[k],on:t>=(k?-.23:0)}});
+ // the stage: every string that sounds leaves its light in the room
+ g.save();g.globalCompositeOperation='lighter';for(const s of st)if(s.t>=0){const q=(.30+.70*exp(-2.4*s.t))*gone,w=620,gr=g.createLinearGradient(s.x-w,0,s.x+w,0);for(let i=0;i<=12;i++){const u=i/6-1,v=pow(cos(u*PI/2),2.6);gr.addColorStop(i/12,`rgba(11,74,170,${(.26*q*v).toFixed(4)})`)}g.fillStyle=gr;g.fillRect(s.x-w,0,2*w,1080)}g.restore();
+ if(gone>0)for(const s of st){if(!s.on)continue;const hot=s.t>=0?exp(-5*s.t):0;let sym=0;for(let j=s.k+1;j<6;j++)if(st[j].t>0)sym+=9/(j-s.k)*exp(-4*st[j].t);
+  g.save();g.translate(s.x,540);g.rotate(PI/2+(s.k==0&&s.t>=0?settle(s.t):0));const A=(s.A+sym)*gone;
+  if(s.t>=0){g.save();g.globalCompositeOperation='lighter';const L=(.20+.80*exp(-2.1*s.t))*gone;for(let i=16;i>0;i--){const f=i/16;lens(g,-s.bow,(A*1.35+34)*f);g.fillStyle=`rgba(255,${(142+68*(1-f))|0},${(12+38*(1-f)*(1-f))|0},${(L*(.030+.050*(1-f))).toFixed(4)})`;g.fill()}g.restore()}
+  vib(g,{n:1,A,t:s.t*BEAT,sh:s.t*3,hot:hot*.8,M:15,lw:s.t<0?4.8+9*ph(s.t,-.23,-.08):4.8+4*hot,glw:1.5,bow:-s.bow,haze:s.t<0?0:.95*(1-exp(-4.2*s.t))});g.restore()}
  if(b>5.68){g.beginPath();for(let i=0;i<4;i++)letter(g,i,{wg:lerp(0,1,ph(b,5.7,5.98)),sw,ys,un,c:.45});g.fillStyle=C.white;g.fill()}
- const gone=1-ph(b,5.72,5.9);
- for(let k=0;k<6;k++){const t=b-strings[k],T0=.23;if(t<-T0||(gone<=0))continue;let x=X[k],bow=0,A=0;if(k&&t<0){const p=ph(t,-T0,0);x=lerp(X[k-1],X[k],pow(p,2.3));bow=-74*sin(PI*pow(p,.8)*.5)*(p)}
-  if(t>=0){A=64*exp(-3.1*t);bow=-74*exp(-9*t)*cos(t*46)}
-  // neighbours answer softly
-  let sym=0;for(let j=k+1;j<6;j++){const d=b-strings[j];if(d>0)sym+=10/(j-k)*exp(-4*d)}
-  g.save();g.translate(x,540);g.rotate(PI/2+(k==0?settle(t):0));g.globalAlpha=k&&t<0?1:1;const hot=t>=0?exp(-t*9):0;
-  vib(g,{n:1,A:(A+sym)*gone,t:t*BEAT,sh:t*3,hot,M:9,lw:4.6,glw:1.3,bow:-bow,haze:.8});g.restore()}
 }
 const HED=[[7,[-1,1,-1,1]],[7+tri,[1,-1,1,-1]],[7+2*tri,[-1,1,1,-1]]];
-function caption(g,x,y,col,ys){g.save();g.translate(x,y);g.scale(1,ys);const w=serif(g,'kinh',0,0,62,col,{w:700});serif(g,'(dt.) sợi dọc trên khung cửi',w+20,0,62,col,{w:430});g.restore()}
+function caption(g,x,y,col,ys){g.save();g.translate(x,y);g.scale(1,ys);const w=serif(g,'kinh',0,0,80,col,{w:700});serif(g,'(dt.) sợi dọc trên khung cửi',w+24,0,80,col,{w:430});g.restore()}
+const SLOT=902;
 function A2b(g,b,e){LX=2000;const t=b-6,X=stems();g.fillStyle=C.paper;g.fillRect(0,0,1920,1080);e.post.vg=.16;e.post.bloom=0;
  // the whip at the end: the crossbar of the H shoots right, we fall into it until it is the whole field
- const w=ph(b,7.70,8),bar={y0:0,y1:0};{const s=S(),p=gl('H',1);bar.y0=K.base+s*p[3][1];bar.y1=K.base+s*p[9][1]}
+ const w=ph(b,7.73,8),bar={y0:0,y1:0};{const s=S(),p=gl('H',1);bar.y0=K.base+s*p[3][1];bar.y1=K.base+s*p[9][1]}
  const by=(bar.y0+bar.y1)/2,Z=exp(log(8.4)*pow(w,2.6)),cx=lerp(960,letters()[3].st[1][1],E.ioS(clamp(w*1.6)))+3400*pow(w,3.2),cy=lerp(540,by,E.io3(clamp(w*1.25)));
  const push=1+.018*E.o2(clamp(t/1.7)),shk=14*exp(-7*t)*cos(t*38);
  g.save();g.translate(960,540+shk);g.scale(Z*push,Z*push);g.translate(-cx,-cy);
  // warp threads run through every stem, still quivering from the hit
- X.forEach((x,k)=>{const A=26*exp(-3.4*t)*(k%2?1:-1)+HED.reduce((s,[T])=>s+(b>T?12*exp(-7*(b-T)):0),0)*(k%2?-1:1);g.save();g.translate(x,540);g.rotate(PI/2);curve(g,1,A*cos(t*52+k),{});g.strokeStyle=C.blue;g.lineWidth=3.2;g.stroke();g.restore()});
+ const lim=lerp(K.base-12,SLOT,HED.reduce((m,[T])=>max(m,sin(PI*ph(b,T-.25,T+.10))),0));
+ X.forEach((x,k)=>{const A=26*exp(-3.4*t)*(k%2?1:-1)+HED.reduce((s,[T])=>s+(b>T?12*exp(-7*(b-T)):0),0)*(k%2?-1:1);g.save();g.beginPath();g.rect(-400,-900,2720,900+lim);g.clip();g.translate(x,540);g.rotate(PI/2);curve(g,1,A*cos(t*52+k),{});g.strokeStyle=C.blue;g.lineWidth=3.2;g.stroke();g.restore()});
  const sq=t<.6?-.13*exp(-8.5*t)*cos(t*27):0;
  const path=()=>{g.beginPath();for(let i=0;i<4;i++){let dy=0,ys=1+sq,P=1260;for(const[T,d]of HED){const p=ph(b,T-.27,T);if(p>0&&p<1){dy=d[i]*P*pow(p,2.4);ys*=1+.35*sin(PI*p)*p}else if(b>=T&&b<T+.3){const q=b-T;dy+=d[i]*34*exp(-11*q)*sin(q*34);ys*=1-.05*exp(-10*q)}}
   for(const k of dy?[-1,0,1]:[0]){const D=dy+k*P;if(D>-1100&&D<1150)letter(g,i,{wg:1,ys,c:.0,dy:D,xs:1-sq*.35})}}};
- const cap=ph(b,6.06,6.30),cy0=988,ys=cap<=0?0:exp(log(14)*(1-E.o3(cap)));
- if(ys&&w<.6)caption(g,letters()[0].st[0][0]-2,cy0,C.navy,ys);
- path();g.fillStyle=C.blue;g.fill();
- if(ys&&w<.6&&b>6.7){g.save();path();g.clip();caption(g,letters()[0].st[0][0]-2,cy0,C.paper,ys);g.restore()}
+ const cap=ph(b,6.0,6.17),cy0=996,ys=cap<=0?0:exp(log(14)*(1-E.o3(cap)));
+ if(ys&&b<6.5)caption(g,letters()[0].st[0][0]-2,cy0,C.navy,ys);path();g.fillStyle=C.blue;g.fill();
+ // the strip of paper with the caption lies over the loom: letters going down slide behind it
+ if(b>=6.5){const sh=HED.reduce((m,[T])=>max(m,sin(PI*ph(b,T-.24,T+.06))),0);if(sh>0){const gr=g.createLinearGradient(0,SLOT-26,0,SLOT);gr.addColorStop(0,'rgba(6,13,31,0)');gr.addColorStop(1,`rgba(6,13,31,${(.30*sh).toFixed(3)})`);g.fillStyle=gr;g.fillRect(-400,SLOT-26,2720,26)}
+  g.fillStyle=C.paper;g.globalAlpha=ph(b,6.5,6.7);g.fillRect(-400,SLOT,2720,700);g.globalAlpha=1;if(ys&&w<.8)caption(g,letters()[0].st[0][0]-2,cy0,C.navy,ys)}
  if(w>0){const x0=letters()[3].st[0][1],x1=x0+20000*pow(w,2.2)+60*w;const gr=g.createLinearGradient(x0,0,x0+500,0);gr.addColorStop(0,C.blue);gr.addColorStop(.35,C.red);g.fillStyle=gr;g.fillRect(x0-2,bar.y0,x1-x0,bar.y1-bar.y0);
   // the bar is made of threads: they are the river of the next scene
   g.strokeStyle=C.white;const n=30,H=1080/8.4;for(let i=0;i<n;i++){const y=by-H/2+(i+.5)/n*H;g.globalAlpha=E.i2(ph(w,.55,1))*.9;g.lineWidth=2.4/8.4;g.beginPath();g.moveTo(x0+420,y);g.lineTo(x1,y);g.stroke()}g.globalAlpha=1}

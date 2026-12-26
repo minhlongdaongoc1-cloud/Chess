@@ -8,7 +8,7 @@ export class Rope{
   for(let i=0;i<=seg;i++){pos.set([i,-1,0,i,1,0],i*6);if(i<seg){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
   g.setAttribute('position',new T.BufferAttribute(pos,3));g.setIndex(idx);const k=n*3;this.I=new T.InstancedBufferAttribute(new Float32Array(k*4),4);this.C=new T.InstancedBufferAttribute(new Float32Array(k*4),4);g.setAttribute('iI',this.I);g.setAttribute('iC',this.C);g.instanceCount=k;
   this.data=new Float32Array(w*n*2*4);this.tex=new T.DataTexture(this.data,w,n*2,T.RGBAFormat,T.FloatType);this.tex.minFilter=this.tex.magFilter=T.NearestFilter;
-  this.u={...shared,tP:{value:this.tex},kPitch:{value:o.pitch??5.6},kNf:{value:o.nf??7},kSilk:{value:o.silk??.7},kEmi:{value:o.emi??.12},kFib:{value:o.fib??1}};
+  this.u={...shared,tP:{value:this.tex},kPitch:{value:o.pitch??5.6},kNf:{value:o.nf??7},kSilk:{value:o.silk??.7},kEmi:{value:o.emi??.12},kFib:{value:o.fib??1},kGain:{value:o.gain??1},kRim:{value:new T.Color(o.rim??'#000')}};
   for(let r=0;r<n;r++)this.color(r,cols[r]);
   const VS=`attribute vec4 iI,iC;uniform sampler2D tP;uniform float kPitch;varying vec3 vAx,vS,vF,vT,vR;varying vec4 vC;varying vec3 vK;
 vec4 tx(float i,float r){return texelFetch(tP,ivec2(int(clamp(i,0.,${seg}.)),int(r+.5)),0);}
@@ -16,7 +16,7 @@ void main(){float i=position.x,row=iI.x*2.;vec4 c=tx(i,row),f=tx(i,row+1.),a=tx(
  float w=6.2831853/(kPitch*iC.w),ps=iI.y*2.0943951+c.w*w+iI.z;vec3 rd=cos(ps)*N+sin(ps)*B,q=c.xyz+rd*rp,tp=normalize(t+rp*w*(cos(ps)*B-sin(ps)*N));
  q=(modelMatrix*vec4(q,1.)).xyz;vec3 V=normalize(cameraPosition-q),s=normalize(cross(tp,V));vec3 p=q+s*position.y*pr;
  vAx=q;vS=s;vF=cross(s,tp);vT=tp;vR=rd;vC=vec4(iC.rgb,iI.w);vK=vec3(position.y,pr,c.w/iC.w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
-  const FS=`varying vec3 vAx,vS,vF,vT,vR;varying vec4 vC;varying vec3 vK;uniform float kNf,kSilk,kEmi,kFib;uniform mat4 projectionMatrix;
+  const FS=`varying vec3 vAx,vS,vF,vT,vR;varying vec4 vC;varying vec3 vK;uniform float kNf,kSilk,kEmi,kFib,kGain;uniform vec3 kRim;uniform mat4 projectionMatrix;
 ${LIGHT_GLSL}
 void main(){float a=clamp(vK.x,-1.,1.),h=sqrt(1.-a*a);vec3 n=normalize(vS)*a+normalize(vF)*h,Tn=normalize(vT),rd=normalize(vR-dot(vR,Tn)*Tn),e2=cross(Tn,rd);
  vec3 P=vAx+n*vK.y;vec4 q=projectionMatrix*viewMatrix*vec4(P,1.);gl_FragDepth=clamp(q.z/q.w*.5+.5,0.,1.);
@@ -29,7 +29,7 @@ void main(){float a=clamp(vK.x,-1.,1.),h=sqrt(1.-a*a);vec3 n=normalize(vS)*a+nor
  vec3 c=shade(P,m,V,alb,0.)*occ;vec3 H=normalize(uL+V);float dh=dot(D,H),nl=max(dot(n,uL),0.);
  float sp=pow(max(1.-dh*dh,0.),42.)*smoothstep(-.05,.45,nl);c+=uKeyC*uKey*kSilk*sp*(.06+.62*alb)*occ*.55;
  float rim=pow(1.-max(dot(n,V),0.),3.);c+=alb*uSkyC*uSky*kSilk*.45*rim*occ;
- c=mix(c,alb,kEmi*occ);gl_FragColor=vec4(fogit(c,dist),1.);}`;
+ c=mix(c,alb,kEmi*occ)*kGain+kRim*pow(1.-max(dot(n,V),0.),2.)*(.25+.75*occ);gl_FragColor=vec4(fogit(c,dist),1.);}`;
   const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,side:T.DoubleSide,uniforms:this.u,extensions:{derivatives:true}});
   m.userData.dm=new T.ShaderMaterial({vertexShader:VS,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',side:T.DoubleSide,colorWrite:false,uniforms:this.u});
   this.mesh=mesh(g,m);this.R=new Float32Array(n).fill(1)}
