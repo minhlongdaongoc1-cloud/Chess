@@ -36,6 +36,8 @@ gate=np.ones(N);gap=np.zeros((N,2))
 for a,z,fl in[(15.70,16,.03),(35.72,36,.10),(43.68,44,.025)]:
     i,j=int(a*B*SR),int(z*B*SR);n=int(.03*SR);gate[i-n:i]*=np.linspace(1,fl,n);gate[i:j-24]=fl;gate[j-24:j]=np.linspace(fl,1,24)
     if a!=35.72:gap[i:j]=S['loom'][i:j]*.5+S['fx'][i:j]*.9
+for b,fl,w in[(6,.55,.04),(12,.55,.04),(20,.5,.04),(24,.28,.06),(28,.5,.04),(32,.55,.04),(46,.35,.05),(48,.55,.04),(50,.3,.06),(52,.28,.06)]:   # a breath before the big landings
+    i=int(b*B*SR);n=int(w*SR);gate[i-n-480:i-n]*=np.linspace(1,fl,480);gate[i-n:i-24]*=fl;gate[i-24:i]*=np.linspace(fl,1,24)
 mix=(sum(S.values())*gate[:,None]+gap*(1-gate[:,None]))*M
 KB=[([1.53512485958697,-2.69169618940638,1.19839281085285],[1,-1.69065929318241,.73248077421585]),([1,-2,1],[1,-1.99004745483398,.99007225036621])]
 def kw(x):
