@@ -91,7 +91,7 @@ function A2b(g,b,e){LX=2000;const t=b-6,X=stems();g.fillStyle=C.paper;g.fillRect
  const lim=lerp(K.base-12,SLOT,HED.reduce((m,[T])=>max(m,sin(PI*ph(b,T-.25,T+.10))),0));
  X.forEach((x,k)=>{const A=26*exp(-3.4*t)*(k%2?1:-1)+HED.reduce((s,[T])=>s+(b>T?12*exp(-7*(b-T)):0),0)*(k%2?-1:1);g.save();g.beginPath();g.rect(-400,-900,2720,900+lim);g.clip();g.translate(x,540);g.rotate(PI/2);curve(g,1,A*cos(t*52+k),{});g.strokeStyle=C.blue;g.lineWidth=3.2;g.stroke();g.restore()});
  const sq=t<.6?-.13*exp(-8.5*t)*cos(t*27):0;
- const path=()=>{g.beginPath();for(let i=0;i<4;i++){let dy=0,ys=1+sq,P=1260;for(const[T,d]of HED){const p=ph(b,T-.27,T);if(p>0&&p<1){dy=d[i]*P*pow(p,2.4);ys*=1+.35*sin(PI*p)*p}else if(b>=T&&b<T+.3){const q=b-T;dy+=d[i]*34*exp(-11*q)*sin(q*34);ys*=1-.05*exp(-10*q)}}
+ const path=()=>{g.beginPath();for(let i=0;i<4;i++){let dy=0,ys=1+sq,P=1040;for(const[T,d]of HED){const p=ph(b,T-.27,T);if(p>0&&p<1){dy=d[i]*P*pow(p,2.4);ys*=1+.35*sin(PI*p)*p}else if(b>=T&&b<T+.3){const q=b-T;dy+=d[i]*34*exp(-11*q)*sin(q*34);ys*=1-.05*exp(-10*q)}}
   for(const k of dy?[-1,0,1]:[0]){const D=dy+k*P;if(D>-1100&&D<1150)letter(g,i,{wg:1,ys,c:.0,dy:D,xs:1-sq*.35})}}};
  const cap=ph(b,6.0,6.17),cy0=996,ys=cap<=0?0:exp(log(14)*(1-E.o3(cap)));
  if(ys&&b<6.5)caption(g,letters()[0].st[0][0]-2,cy0,C.navy,ys);path();g.fillStyle=C.blue;g.fill();

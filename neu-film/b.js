@@ -14,7 +14,7 @@ export default async eng=>{
  for(let i=0;i<NF;i++)au.kY.value[i]=yF(i);
  const hoopAt=i=>i<=9?23.98:24+(i-10)/3,floorAt=i=>i<20||i>24?23.9:25+TR+(i-20)/12;       // beat on which a ring is wound shut: one hoop per triplet in the shaft, then the great rings of the atrium
  const sh=(b,k)=>{const f=floor(b*45+1e-4)/45;return f+(b-f)*k};                                   // shorter shutter for the fastest camera moves
- function tower(b,e){if(b>25.36&&b<26)b=sh(b,.30);const L=e.light,wall=b<23.6;
+ function tower(b,e){if(b>25.36&&b<26)b=sh(b,.92);const L=e.light,wall=b<23.6;
   wallState(s,b);s.u.kTop.value=1e3;s.mesh.position.y=0;s.mesh.visible=b<24.1;s.fins.visible=!s.mesh.visible;
   if(wall){at.g.visible=false;const cx=lerp(-4,4,(b-20)/4);e.look([cx,0,-R+D],[cx,0,-R],fov,{sx:e0*cx/D/2});s.u.kWrap.value=s.u.kFin.value=0;
    Object.assign(L,{bg:C.night,key:1.0,sky:.55,amb:.12,F:{x:0,y:0,z:-R,r:11.5,d:40}});L.dir=[-.55,.62,.8];e.post.bloom=.12;return 1}
@@ -44,6 +44,6 @@ export default async eng=>{
   au.kDye.value=un>0?1-E.i2(ph(b,27.64,27.83)):1;au.kDy2.value=E.i2(ph(b,27.64,27.82));if(un>0)L.bg=mixc(C.navy,C.red,E.i2(un));
   au.kEmi.value=.78;at.floors.userData.noShadow=b<25.9;e.post.bloom=.25;return 1}
  const cd=cords(),br=braid();
- return [{b0:20,b1:27.86,N:b=>b>23.62&&b<24?30:b>25.4&&b<26?28:b>27.6?20:b<20.2?14:10,scene:sc,ov:false,draw:tower},
+ return [{b0:20,b1:27.86,N:b=>b>23.62&&b<24?30:b>25.4&&b<26?72:b>27.6?20:b<20.2?14:10,scene:sc,ov:false,draw:tower},
   {b0:27.86,b1:31.96,N:b=>(b>28.98&&b<29.32)||(b>30.28&&b<30.65)?32:b>31.62?20:12,scene:cd.sc,draw:cd.draw,overlay:cd.over},
   {b0:31.96,b1:36,N:b=>b<32.02||(b>35.32&&b<35.6)?24:14,scene:br.sc,draw:br.draw,overlay:br.over}]};
