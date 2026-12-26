@@ -56,22 +56,72 @@ def bien(T, s, w, h, k=SON, kc=GIAY, vien_=0.0, seed=0, cao=0, tuoi=0, le=.12, g
         T.da(chu_poly(x, 0, y, co, gian=gian, seed=seed + i), kc, cao, tuoi)
 
 
-def mat_troi(T, r, quay=0.0, tia=1.0, n=24, dai_=1.0, k=SON, k2=HOE, cao=0, tuoi=0, mat=False):
-    """Mặt trời son: đĩa tròn, tia nêm dài ngắn xen kẽ, xoay chậm. tia: 0..1 mức mọc của tia."""
-    if tia > 0:
-        ds, d2 = [], []
-        for i in range(n):
-            g = TAU * i / n + quay
-            L = r * (1.20 + (1.25 if i % 2 == 0 else .62) * dai_ * tia)
-            w = .058 if i % 2 == 0 else .036
-            u, v = np.array([np.cos(g), np.sin(g)]), np.array([-np.sin(g), np.cos(g)])
-            q = np.stack([u * r * 1.13 - v * r * w * .62, u * L * .72 - v * L * w * .9, u * L, u * L * .72 + v * L * w * .9, u * r * 1.13 + v * r * w * .62])
-            (ds if i % 2 == 0 else d2).append(q.astype(np.float32))
-        T.da(ds, k, cao, tuoi)
-        T.da(d2, k2, cao, tuoi)
-    g = np.linspace(0, TAU, 73)[:-1]
-    f = 1 + .006 * np.sin(g * 11) + .005 * np.sin(g * 17 + 1)
-    T.da([np.stack([r * f * np.cos(g), r * f * np.sin(g)], 1).astype(np.float32)], k, cao, tuoi)
+def _vanh(a, c, n=96):
+    return [vong(0, 0, c, n=n).astype(np.float32), vong(0, 0, a, n=n).astype(np.float32)]
+
+
+def _tia_quanh(m, w, n, f):
+    """n hoạ tiết quanh vành bán kính m; f: các điểm (dọc vành, ra ngoài) theo điểm ảnh."""
+    f = np.asarray(f, float)
+    g = TAU * np.arange(n)[:, None] / n + f[None, :, 0] / m
+    r = m + f[None, :, 1]
+    return list(np.stack([r * np.cos(g), r * np.sin(g)], -1).astype(np.float32))
+
+
+def bang_trong(a, c, kieu):
+    """Một băng hoa văn mặt trống đồng giữa hai bán kính a và c: luoc (răng lược), tron (vòng tròn tiếp tuyến), rang (răng cưa đối đỉnh)."""
+    m, w = (a + c) / 2, c - a
+    if kieu == "luoc":
+        d = w * .085
+        return _tia_quanh(m, w, int(round(TAU * m / (w * .36))), [(-d, -w * .27), (d, -w * .27), (d, w * .27), (-d, w * .27)])
+    if kieu == "rang":
+        n = int(round(TAU * m / (w * .46)))
+        b = TAU * m / n
+        return _tia_quanh(m, w, n, [(-b * .40, -w * .34), (b * .40, -w * .34), (0, w * .10)]) + _tia_quanh(m, w, n, [(b * .10, w * .34), (b * .90, w * .34), (b * .50, -w * .10)])
+    n = int(round(TAU * m / (w * .98)))
+    b = TAU * m / n
+    ds = []
+    for r in (.32, .20, .085):
+        g = np.linspace(0, TAU, 19)[:-1]
+        ds += _tia_quanh(m, w, n, np.stack([w * r * np.cos(g), w * r * np.sin(g)], 1))
+    d = w * .035
+    return ds + _tia_quanh(m, w, n, [(w * .16, w * .30 + d), (w * .16, w * .30 - d), (b - w * .16, -w * .30 - d), (b - w * .16, -w * .30 + d)])
+
+
+BANG = (("sao",), ("luoc",), ("tron",), ("rang",), ("coc",), ("luoc", "tron", "luoc"), ("luoc", "tron", "luoc", "rang"))
+
+
+def mat_trong(T, rs, tran=0.0, k=SON, k2=HOE, cao=0, tuoi=0, coc=None):
+    """Mặt trống đồng mọc như mặt trời: rs là bán kính ngoài của từng băng đã in, băng nào cũng do một tiếng trống thêm vào.
+    tran: phần đỏ tràn ra ngoài băng cuối; coc(T, a, c): vẽ đàn cóc đi quanh mặt trống ở băng thứ năm."""
+    R = rs[-1] + tran
+    n = 72
+    g = np.linspace(0, TAU, 2 * n + 1)[:-1]
+    r = R * np.where(np.arange(2 * n) % 2 == 0, 1.0, 1.045)                          # mép răng cưa
+    T.da([np.stack([r * np.cos(g), r * np.sin(g)], 1).astype(np.float32)], k, cao, tuoi)
+    a = 0.0
+    for i, c in enumerate(rs):
+        w = c - a
+        if w < 3:
+            break
+        moi = tuoi if i == len(rs) - 1 else 0
+        if BANG[i][0] == "sao":                                                      # mười bốn cánh, như trống Ngọc Lũ
+            g = TAU * np.arange(28) / 28 - np.pi / 2
+            r = np.where(np.arange(28) % 2 == 0, c * .90, c * .40)
+            T.da([np.stack([r * np.cos(g), r * np.sin(g)], 1).astype(np.float32)], k2, cao, moi)
+        elif BANG[i][0] == "coc":
+            if coc:
+                coc(T, a, c)
+        else:
+            tl = [{"luoc": .5, "tron": 1.2, "rang": .7}[x] for x in BANG[i]]
+            e = a + w * np.r_[0, np.cumsum(tl)] / sum(tl)
+            for x, p, q in zip(BANG[i], e[:-1], e[1:]):
+                T.da(bang_trong(p, q, x), k2, cao, moi)
+                if q < c - 1:
+                    T.da(_vanh(q - 1.6, q + 1.6), k2, cao, moi)
+        d = 1.6 + .012 * c
+        T.da(_vanh(c * .985 - d, c * .985), k2, cao, moi)
+        a = c
 
 
 def tia_nang(T, x, y, R, n=18, quay=0.0, k=HOE, r0=0.0, ho=.5, cao=0, tuoi=0):

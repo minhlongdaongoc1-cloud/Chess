@@ -513,7 +513,7 @@ def ve_troi(T, t):
         k = float(lx((b - 108) * BEAT, 2.6, .55))
         with T.dat(mt(1390, 520 + 260 * (1 - k))):
             D.tia_nang(T, 0, 0, 1700, 26, .05 * (b - 108), HOE, 236, .36)
-            D.mat_troi(T, 205, 0, 0)
+            D.mat_trong(T, [66, 101, 145, 205])
         for i, (x, y, s) in enumerate(((300, 170, 1.1), (930, 120, .8), (1720, 190, 1.0))):
             with T.dat(mt(x + 26 * (b - 108), y)):
                 D.may(T, s, DIEP, 4.0, i)

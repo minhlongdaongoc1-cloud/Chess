@@ -138,22 +138,21 @@ CHU1 = [(60, "TRƯỜNG", 0), (61, "VÀO", 1), (62, "RỪNG", 2)]
 CHU2 = [(64, "CHỮ", 0), (65, "VẪN", 1), (66, "SÁNG", 2)]
 
 
-def _dong(T, t, ws, x0, x1, y0, y1, dy):
-    """Cả dòng chia sẵn chỗ; mỗi từ khắc vào đúng phách của mình."""
+def _dong(T, t, ws, x0, x1, y0, y1, dy, cach=(260, 260)):
+    """Cả dòng chia sẵn chỗ; mỗi từ khắc vào đúng phách của mình. cach: khoảng trống sau từng từ, chỉnh theo mắt."""
     from ve import be_rong
     r = [be_rong(w) for _, w, _ in ws]
     r = [b - a for a, b in r]
-    cach = 260
-    f = (x1 - x0) / (sum(r) + cach * (len(ws) - 1))
+    f = (x1 - x0) / (sum(r) + sum(cach))
     x = x0
-    for (k, w, i), a in zip(ws, r):
+    for (k, w, i), a, c in zip(ws, r, (*cach, 0)):
         z = t - tg(k)
         if z >= 0:
             s = 1 + .22 * float(1 - lx(z, 4.2, .5))
             cx, cy = x + a * f / 2, (y0 + y1) / 2
             with T.dat(mt(cx, cy + dy, s, tx=cx, ty=cy)):
                 T.da(chu_khoi(w, x, y0, x + a * f, y1, seed=k), HOE)
-        x += (a + cach) * f
+        x += (a + c) * f
 
 
 def ve_rung(T, t):
@@ -175,7 +174,7 @@ def ve_rung(T, t):
             with T.dat(mt(*DEN)):
                 D.den_dau(T, 1.32, 0, t * 6, cao=-1)
     _dong(T, t, CHU1, 250, 1670, 104, 214, dy)
-    _dong(T, t, CHU2, 300, 1486, 886, 1000, dy) if b >= 64 else None
+    _dong(T, t, CHU2, 292, 1452, 886, 1000, dy, cach=(205, 345)) if b >= 64 else None
     if b > 71.0 - 3 and keo(b) < 900:
         with T.dat(mt(0, keo(b))):
             ve_nuoc(T, t, b)

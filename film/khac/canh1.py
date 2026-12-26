@@ -1,4 +1,4 @@
-"""Phách 8–39: 1906, bốn bản màu, lớp học đọc bài, toà 19 Lê Thánh Tông, mặt trời."""
+"""Phách 8–39: 1906, bốn bản màu, lớp học đọc bài, toà 19 Lê Thánh Tông, mặt trống đồng."""
 import functools
 
 import numpy as np
@@ -210,7 +210,7 @@ def canh_lop(M, f):
     return in_khung(M, ve, f, max(14, toc(quay2, b), toc_roi(t, *[tg(k) for k in (16, 17, 18, 20, 21, 22, 23)]), 200 if any(.66 < b - k < 1 for k in (16, 17, 18)) else 0), trap=.6, giay=giay, tang=h[:1], bx=(b % 1) * 1.8 - .4, bw=300)
 
 
-# ---------------------------------------------------------------- 24–39: mặt tiền, cóc vào cổng, mặt trời
+# ---------------------------------------------------------------- 24–39: mặt tiền, cóc vào cổng, mặt trống đồng
 R_MT = [(32, 78), (33, 118), (34, 170), (35, 240), (36, 335), (37, 470), (38, 660)]
 KB = .9                                                    # cỡ toà nhà trên màn hình
 SOI = [(28.0, "con1", 1, .50), (28.5, "doc", 1, .42), (29.0, "ngoi", 1, .40), (29.5, "gio", -1, .36), (30.0, "sach", 1, .36), (30.5, "muc", -1, .40), (31.0, "con2", 1, .55), (31.6, "tra", -1, .36),
@@ -253,6 +253,18 @@ def _nhun(b):
     return uon
 
 
+def _coc_trong(T, t, b, a, c):
+    """Cóc trên mặt trống đồng: mười hai chú đi ngược chiều kim đồng hồ, mỗi phách nhảy một bước."""
+    k = int(np.floor(b + .62))
+    p, cao, nh = coc.buoc_nhay(b, k, 16)
+    s = (c - a) * .80 / 345
+    for i in range(12):
+        g = 360 * i / 12 - 15 * (k - 1 + p - 36)
+        x, y = (a + (c - a) * .10 + cao) * np.cos(np.radians(g)), (a + (c - a) * .10 + cao) * np.sin(np.radians(g))
+        with coc.dat_coc(T, "thay", x, y, s, True, g + 90):
+            coc.roi("thay", True).ve(T, doi=dict(do=HOE, xanh=HOE, trang=HOE, vang=HOE, den=THAN))
+
+
 def canh_toa(M, f):
     b, t = f / KH, f / FPS
     s = lac(t, *([(tg(24), 6), (tg(25), 6), (tg(26), 8), (tg(28), 8), (tg(29), 8)] + [(tg(k), 5 + 2.4 * i) for i, (k, _) in enumerate(R_MT)]))
@@ -261,21 +273,22 @@ def canh_toa(M, f):
     def ve(T, t):
         bb = t / BEAT
         with T.dat(mt(*s), mt(960, 760, z0(bb), tx=960, ty=760)):
-            r0, moc, tren = 0.0, 0.0, 0
-            for i, (k, r) in enumerate(R_MT):                                    # mặt trời: mỗi phách dập một bản to hơn
+            rs, tren = [], 0
+            for i, (k, r) in enumerate(R_MT):                                    # mặt trống đồng mọc sau tháp: mỗi tiếng trống in thêm một băng
                 x = (bb - k) * BEAT
                 if x > -.05:
-                    g = float(lx(x + .05, 5.2, .50))
-                    r0 += (r - (R_MT[i - 1][1] if i else 0)) * g
-                    moc = max(moc, 1.0 * float(ra(x / .12)))
+                    rs.append((rs[-1] if rs else 0) + (r - (R_MT[i - 1][1] if i else 0)) * float(lx(x + .05, 5.2, .50)))
                     tren = int(255 * np.exp(-max(0, x) / .3))
-            if bb > 38.4:
-                r0 += 1500 * float(vao(ramp(bb, 38.45, 39.0), 2.4))
-            if r0 > 1:
+            if rs:
                 with T.dat(mt(960, 400)):
-                    n = 28
-                    D.tia_nang(T, 0, 0, r0 * (1.35 + .85 * moc) + 1400 * float(vao(ramp(bb, 35, 38.6), 2)), n, .10 * (bb - 32), HOE, r0 * 1.10, .42, tuoi=tren)
-                    D.mat_troi(T, r0, 0, 0, tuoi=tren)
+                    for k, r in R_MT:                                            # tiếng trống vang: một vòng lan ra, mỏng dần
+                        for tre, day in ((0, 30), (.055, 13)):
+                            x = (bb - k) * BEAT - tre
+                            d = day * np.exp(-x / .20)
+                            if x > 0 and d > 1.5:
+                                R = r + 1350 * (1 - np.exp(-x / .22))
+                                T.da([D.vong(0, 0, R + d, n=120).astype(np.float32), D.vong(0, 0, R, n=120).astype(np.float32)], HOE)
+                    D.mat_trong(T, rs, 1500 * float(vao(ramp(bb, 38.45, 39.0), 2.4)), tuoi=tren, coc=lambda T, a, c: _coc_trong(T, t, bb, a, c))
             for k, w, x0, y0, x1, y1 in ((24, "TÍNH", 150, 140, 570, 284), (25, "BẢN", 150, 366, 570, 510), (26, "THIỆN", 1296, 216, 1796, 384)):
                 r = in_xuong(t, tg(k))
                 if r and bb < (29.02 if k == 26 else 28.02):
@@ -304,7 +317,7 @@ def canh_toa(M, f):
         r = skia.Matrix()
         m.invert(r)
         return r
-    return in_khung(M, ve, f, max(20, toc_roi(t, *[tg(k) for k in (24, 25, 26, 28, 29)]), 120 if b > 38.4 else 0), giay=giay, tang=h[:1], bx=(b % 1) * 1.8 - .4, bw=300)
+    return in_khung(M, ve, f, max(20, toc_roi(t, *[tg(k) for k in (24, 25, 26, 28, 29)]), 120 if b > 38.4 else 105 * float(np.exp(-(b % 1) * BEAT / .22)) if b > 31.95 else 0), giay=giay, tang=h[:1], bx=(b % 1) * 1.8 - .4, bw=300)
 
 
 def khung(M, f):

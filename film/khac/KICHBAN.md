@@ -11,7 +11,7 @@ còn 60 khung ngân. Tổng 2700 khung = 45,000 s. Viền tranh có 120 vạch, 
 | 12–15 | | Lớp học "Thầy đồ Cóc" in chồng bốn bản màu | SON · HOÈ · CHÀM · THAN |
 | 16–23 | | Lớp học sống dậy, đọc theo phách; thầy gõ thước (19); lùi máy, toà nhà dập từng tầng (20–23, tức 1926–1929) | NHÂN · CHI · SƠ |
 | 24–31 | 1930 | 19 Lê Thánh Tông, cóc nhảy vào cổng, nửa phách một cú đáp | TÍNH BẢN THIỆN · 19 LÊ THÁNH TÔNG |
-| 32–38 | | Mặt trời đỏ dập sau tháp, mỗi phách một to hơn; toà nhà lắc theo trống | |
+| 32–38 | | Mặt trống đồng mọc sau tháp như mặt trời, mỗi tiếng trống in thêm một băng hoa văn; cóc đi vòng quanh mặt trống; toà nhà lắc theo trống | |
 | 39–49 | 1945 | Giấy hồng điều, chồng chữ co giãn theo trống | 1945 · ĐẠI HỌC / QUỐC GIA / VIỆT NAM |
 | 49–58 | 1956 | Tờ đỏ cuốn đi, chữ thay dòng; cóc nhảy lên chữ, mỗi con một môn | ĐẠI HỌC / TỔNG HỢP / HÀ NỘI · TOÁN LÝ HOÁ SINH VĂN SỬ |
 | 59–75 | 1965 | Chui vào mực đen của một chữ: ván đêm, đèn, rừng tre; đèn hoá trăng, đất hoá nước, cá chép trông trăng | TRƯỜNG VÀO RỪNG · CHỮ VẪN SÁNG |
@@ -22,7 +22,7 @@ còn 60 khung ngân. Tổng 2700 khung = 45,000 s. Viền tranh có 120 vạch, 
 | 92–95 | | Ba dòng chữ dập xuống, nảy hai cái, rồi sập thành dải tên ở chân tranh | ĐẠI HỌC / QUỐC GIA / HÀ NỘI |
 | 96–101 | 2002 | Đám rước cờ, trống và rồng | tên trường, cắm đúng phách của năm thành lập |
 | 102–107 | 2008 | Lớp học cóc in lại, đổi đồ nghề: máy tính, bình cầu, kính hiển vi; mũ cử nhân đáp xuống rồi tung lên | GIÁO DỤC · HỌC · HỎI |
-| 108–111 | 2014 | Hoà Lạc: chữ mọc sau núi, nhà mọc quanh hồ; mười hai thanh ván lật thành mười hai lá cờ | VIỆT NHẬT · HOÀ LẠC |
+| 108–111 | 2014 | Hoà Lạc: mặt trống đồng thành mặt trời, chữ mọc sau núi, nhà mọc quanh hồ; mười hai thanh ván lật thành mười hai lá cờ | VIỆT NHẬT · HOÀ LẠC |
 | 112–119 | 2018 | Tờ tranh cuối: tên trường, rồng lách qua khe chữ, cờ đủ mười hai trường và khoa | ĐẠI HỌC QUỐC GIA HÀ NỘI · MỘT TRĂM HAI MƯƠI |
 | 120–122,7 | 2026 | Bốn ván chữ gộp lại, lật ra triện son; viền khép kín; ba nhát đục cuối | 120 NĂM · TỪNG KHẮC MỘT. |
 
