@@ -4,7 +4,7 @@ import {shuttle} from './a_shuttle.js';
 const {sin,cos,PI,abs,min,max,pow,exp,log}=Math,tri=1/3;
 export const Q=145,HW=53,CX=c=>235+Q*c,RY=r=>395+Q*r;           // the thread grid of the poster (px)
 // ------------------------------------------------------------------ TẾ as points: L3 = Saira black extended, L4 = the same letters stretched onto the thread grid
-export const CAP3=500,BASE3=866;const s3=CAP3/688;
+export const CAP3=500,BASE3=872;const s3=CAP3/688;
 let _L;export const lay=()=>_L??=(()=>{const t=outline('T',688,{wd:1,wg:1,step:1e9})[0],e=outline('Ế',688,{wd:1,wg:1,step:1e9});const wT=695,wE=709,ex=225,tot=wT+wE+2*ex+ex*1.2,x0=960-tot*s3/2;
  const P=(p,x)=>[x+p[0]*s3,BASE3+p[1]*s3];
  const T3=t.slice(0,8).map((p,i)=>{const q=P(p,x0+ex*s3);if(i==2||i==3)q[0]-=ex*s3;if(i==4||i==5)q[0]+=ex*s3;return q}),xe=x0+(wT+2*ex)*s3;
@@ -36,7 +36,7 @@ function drawLine(g,i,b,fillBelow){const q=E.io3(ph(b,9.46+.010*abs(i-15),9.86))
 // golden thread behind the boat
 function wake(g,b){const bx=boatX(b)-150,tail=lerp(-60,2300,E.i3(ph(b,9.42,9.78)));if(tail>bx)return;const p=()=>{g.beginPath();for(let x=tail;x<bx+30;x+=16)g.lineTo(x,lineY(IB,x,b)+4);g.lineTo(bx+30,lineY(IB,bx+30,b)+4)};g.strokeStyle=C.gold;g.lineCap='round';p();g.lineWidth=9;g.stroke();g.strokeStyle='#ffe3a3';p();g.lineWidth=3;g.stroke();g.lineCap='butt'}
 
-const BAR=[11,11+tri],DOCK=10+tri,DK=[34,122,.54,1.60];
+const BAR=[11,11+tri],DOCK=10+tri,DK=[142,137,.52,1.60];
 // bar i shoots past the frame edge on its beat and springs back
 const shoot=(b,T)=>b<T?E.i3(ph(b,T-.20,T)):(1-E.io3(ph(b,T+.02,T+.27)));
 export function drawTe(g,b,acute){const L=lay(),m=E.i3(ph(b,11.44,11.667)),lx=E.io3(ph(b,9.86,10)); let xs=1;
@@ -54,11 +54,11 @@ export default eng=>{const scene=new T.Scene(),boat=shuttle();scene.add(boat);
   const river=b<9.86,sail=b<9.9;
   if(river){for(let i=0;i<n;i++)if(i<IB||b>9.75)drawLine(g,i,b);if(b<9.8)wake(g,b)}
   else{const hit=b>10?10*exp(-7*(b-10))*cos((b-10)*36):0,z=1+.016*E.o2(ph(b,10,11.6))*(1-E.i3(ph(b,11.44,11.667)));g.save();g.translate(960+hit,540);g.scale(z,z);g.translate(-960,-540);g.beginPath();drawTe(g,b,1-E.i2(ph(b,DOCK-.05,DOCK+.03)));g.fillStyle=C.white;g.fill();
-   const cp=ph(b,10.10,10.36),out=E.i3(ph(b,11.50,11.66));if(cp>0){const xs=exp(log(12)*(1-E.o3(cp)))*exp(log(14)*out),x0=lay().T3[2][0];g.save();g.beginPath();g.rect(0,900,1920,180);g.clip();g.translate(x0+(out?0:0),986);g.scale(xs,1);g.globalAlpha=1-out;const w=serif(g,'tế',0,0,70,C.white,{w:700});serif(g,'(đgt.) qua sông, sang ngang; cứu giúp',w+20,0,70,C.white,{w:430});g.restore()}g.restore()}
+   const cp=ph(b,10.10,10.36),out=E.i3(ph(b,11.50,11.66));if(cp>0){const xs=exp(log(12)*(1-E.o3(cp)))*exp(log(14)*out),x0=lay().T3[2][0];g.save();g.beginPath();g.rect(0,900,1920,180);g.clip();g.translate(x0,992);g.scale(xs,1);g.globalAlpha=1-out;const w=serif(g,'tế',0,0,70,C.white,{w:700});serif(g,'(đgt.) qua sông, sang ngang; cứu giúp',w+20,0,70,C.white,{w:430});g.restore()}g.restore()}
   // the boat
   let x,y,r,tilt,s,glow=.10;if(sail){x=boatX(b);y=lineY(IB,x,b);const sl=(lineY(IB,x+150,b)-lineY(IB,x-150,b))/300;r=-Math.atan(sl)*.9+.17*kick(b,ST,5)*(1-exp(-18*max(0,b-ST.filter(t=>t<=b).pop())));y-=16;tilt=.92;s=2.35}
   else{const d=dockPos(b),t=ph(b,DOCK-.36,DOCK),q=E.i2(t);if(t<=0){x=2600;y=300;r=0;tilt=PI/2;s=2.35}else{const k=1-q;x=d.x+1500*k;y=d.y-90*sin(PI*q)*k-160*k*k;r=lerp(-.55,d.r,E.io3(t));tilt=lerp(1.0,PI/2,E.ioS(t));s=lerp(2.35,d.s,q);
     const v=b-DOCK;if(v>0){r+=.20*exp(-7*v)*sin(v*30);s*=1+.10*exp(-9*v)*cos(v*30)}for(const T of BAR)if(b>T)r+=.05*exp(-9*(b-T))*sin((b-T)*34)}}
-  boat.position.set((x-960)/100,(540-y)/100,1.2);boat.scale.setScalar(s);boat.rotation.set(0,0,0);boat.rotation.order='ZXY';boat.rotation.z=r;boat.rotation.x=tilt;boat.userData.glow.value=glow;
+  boat.position.set((x-960)/100,(540-y)/100,.4);boat.scale.setScalar(s);boat.rotation.set(0,0,0);boat.rotation.order='ZXY';boat.rotation.z=r;boat.rotation.x=tilt;boat.userData.glow.value=glow;
   e.look([0,0,30.63],[0,0,0],20,{up:[0,1,0]});Object.assign(e.light,{bg:C.red,key:1.55,sky:.75,amb:.16,soft:.12,dir:[-.5,.75,.62],F:{x:boat.position.x,y:boat.position.y,z:1,r:3.2,d:12}});return 1},
   overlay(b,e){if(b<9.75)for(let i=Math.ceil(IB);i<n;i++)drawLine(e.g,i,b)}}}

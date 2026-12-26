@@ -4,3 +4,4 @@ stills/
 *.wav
 *.mp4
 _*
+env.json
