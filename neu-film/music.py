@@ -145,6 +145,7 @@ for i in range(4):
     x=strg(i+1,5.5 if i<3 else 4.2,.86-.03*i,.55-.08*i);nx=int(B*SR)
     if i<3:x[nx:]*=np.maximum(.3,np.exp(-tt(len(x[nx:])/SR+1e-9)[:len(x)-nx]*4))[:,None]
     put('hero',i,x,[1.25,1.05,1.0,1.0][i],rev=.42)
+    put('plk',i,tranh([50,62,69,74][i],2.6,-.6,.85),[.75,.4,.34,.34][i],pan=[-.15,.2,-.2,.15][i],rev=.5);put('plk',i+.012,tranh([62,74,81,86][i],1.8,0,.9),[.4,.2,.16,.14][i],pan=[.35,-.3,.3,-.3][i],rev=.6)
     put('drum',i,boom(1.4,36.7 if i==0 else 41,.35),[.85,.42,.42,.5][i],rev=.15)
     if i:put('fx',i-.22,rev_(strg(i+1,.22*B*1.0,.5,0)),.35,rev=.25);put('fx',i-.3,rope(.3*B),.16,pan=.2*(-1)**i)
 cbass.x(0,4,20,84).n(0,38,4,70);cello.x(0,4,10,78).n(0,45,4,64).n(2,50,2,60)

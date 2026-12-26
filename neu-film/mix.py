@@ -19,6 +19,7 @@ for b,g in kicks:i=int(b*B*SR);n=int(.26*SR);k=np.arange(n)/SR;e=1-g*np.where(k<
 d1=duck[:,None]
 bus['hall']=fftconvolve(filt(bus['hall'],190,'high'),ir(3.1,2.7,1.2,.022,5),axes=0)[:N];bus['room']=fftconvolve(filt(bus['room'],150,'high'),ir(.6,.42,.3,.006,9),axes=0)[:N]
 S={}
+def wide(x,k):m=x.mean(1);s=filt((x[:,0]-x[:,1])/2,260,'high')*(k-1);return x+np.stack([s,-s],1)
 S['hero']=shelf(bus['hero'],2200,4.5,1)*au((0,-4),(3.9,-5),(4,-4),(36,-3),(52,-7),(53,-6),(58,-3))
 S['drum']=peq(shelf(bus['drum'],70,-2.5),170,3.,.7)*au((0,-4),(3.9,-4),(6,-1.5),(15.9,-3),(16,-2),(24,-3),(28,-2),(36,-4),(40,-4),(43.9,-2.5),(44,-1.5),(48,-3),(52,-3))
 S['loom']=bus['loom']*au((0,0),(16,1.5),(36,0),(44,2.5),(48,1))
@@ -28,6 +29,7 @@ S['orc']=peq(bus['orc'],230,3.,.6)*au((0,1),(16,4.5),(20,3),(24,2.5),(28,3.5),(3
 S['fx']=filt(bus['fx'],140,'high')*au((0,-3),(16,-2),(36,-2),(44,-2))*d1**.5
 S['hall']=bus['hall']*au((0,-5),(16,-4),(24,-2.5),(28,-4),(36,-1),(40,-4),(44,-2.5),(48,-1),(52,-2),(58,-3))*d1**.5
 S['room']=bus['room']*au((0,-5),(60,-5))
+S['orc']=wide(S['orc'],1.7);S['plk']=wide(S['plk'],1.5);S['hall']=wide(S['hall'],1.25)
 # overall dynamics of the film: quiet string -> drops -> break
 M=au((0,-2),(5.9,-2.5),(6,-.5),(8,-1),(10,-.3),(15.9,-.5),(16,0),(20,-1),(24,-.5),(28,0),(36,0),(40,-1),(43.6,-.5),(44,.8),(48,.2),(52,-.5),(60,-.5))
 gate=np.ones(N);gap=np.zeros((N,2))
