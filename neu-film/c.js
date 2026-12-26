@@ -83,7 +83,7 @@ export default async eng=>{
    Object.assign(e.light,{bg:C.navy,key:0,sky:0,amb:.03,soft:.05,dir:silk});Object.assign(e.post,{bloom:.45,th:1.0,vg:.20,gr:.022});return 1}};
  // ---------------------------------------------------------------- C4  48-52  seventy
  const PET=2*PI/70,HIT=[2+TRI,2+2*TRI,3,3+TRI],DIR=[0,1,-1,2,1,-1];
- const s4={b0:48,b1:52,N:b=>b>48.25&&b<49.1?20:b>51.6?18:14,scene:W3,draw(b,e){const t=b-48,cv=t<1.25;clothState(b);vis(cv,t>.5,t>.4&&t<1.8);
+ const s4={b0:48,b1:52,N:b=>b>48.22&&b<49.12?30:b>51.6?20:14,scene:W3,draw(b,e){const t=b-48,cv=t<1.25;clothState(b);vis(cv,t>.5,t>.4&&t<1.8);
    R.uCv.value=E.ioS(ph(t,1.02,1.5));R.uStr.value=lerp(4,1,ss(1.05,1.35,t));R.uWind.value=t<2?pow(ph(t,1.08,2),1.25):1;
    R.uBloom.value=t<2?0:spring(t-2,13,6);
    const spun=HIT.reduce((s,h)=>s+(t>h?E.back(clamp((t-h)/.26),2.2):0),0);for(let g=0;g<6;g++)R.uSpin.value[g]=PET*DIR[g]*spun;

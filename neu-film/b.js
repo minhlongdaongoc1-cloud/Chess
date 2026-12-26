@@ -44,6 +44,6 @@ export default async eng=>{
   au.kDye.value=un>0?1-E.i2(ph(b,27.64,27.83)):1;au.kDy2.value=E.i2(ph(b,27.64,27.82));if(un>0)L.bg=mixc(C.navy,C.red,E.i2(un));
   au.kEmi.value=.78;at.floors.userData.noShadow=b<25.9;e.post.bloom=.25;return 1}
  const cd=cords(),br=braid();
- return [{b0:20,b1:27.86,N:b=>b<20.2||(b>23.6&&b<24)||b>27.6?14:b>25.4&&b<26?20:10,scene:sc,ov:false,draw:tower},
-  {b0:27.86,b1:31.96,N:b=>(b>29.05&&b<29.32)||(b>30.28&&b<30.62)||b>31.62?18:12,scene:cd.sc,draw:cd.draw,overlay:cd.over},
-  {b0:31.96,b1:36,N:b=>b<32.02||(b>35.32&&b<35.6)?20:14,scene:br.sc,draw:br.draw,overlay:br.over}]};
+ return [{b0:20,b1:27.86,N:b=>b>23.62&&b<24?30:b>25.4&&b<26?28:b>27.6?20:b<20.2?14:10,scene:sc,ov:false,draw:tower},
+  {b0:27.86,b1:31.96,N:b=>(b>28.98&&b<29.32)||(b>30.28&&b<30.65)?32:b>31.62?20:12,scene:cd.sc,draw:cd.draw,overlay:cd.over},
+  {b0:31.96,b1:36,N:b=>b<32.02||(b>35.32&&b<35.6)?24:14,scene:br.sc,draw:br.draw,overlay:br.over}]};
