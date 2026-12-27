@@ -38,7 +38,7 @@ const LW2=[lin(C.body),lin(C.nat)];
   const A=amp(b),fo=fold(b);P.set(b,A,fo);P.at(1,TC[0],TC[1],0,o6);const wy=lerp(3.4,o6[1],.62),up=kf(b,[[33,-2.4],[33.36,6.5,E.oX],[35.4,7.2]]),bk=lerp(13.4,14.6,ph(b,33.1,35.4));
   const A0=[TC[0]-VD[0]*bk,wy+up,TC[1]-VD[1]*bk],A1=[TC[0]+VD[0]*2.2,wy-.1,TC[1]+VD[1]*2.2],q=E.io3(ph(b,35.2,36.8)),p=crv(b,KP),t=crv(b,KT);for(let i=0;i<3;i++){p[i]=lerp(A0[i],p[i],q);t[i]=lerp(A1[i],t[i],E.ioS(ph(b,35.2,36.8)))}
   const fov=kf(b,KF),sh=b>40.4&&b<40.7?.5*sin(b*190)*(1-abs(b-40.55)/.15):0;p[1]+=sh;e.look(p,t,fov,{roll:kf(b,[[35.2,0],[36.2,.10,E.ioS],[37,.0,E.ioS],[37.9,-.16,E.ioS],[38.6,.20,E.ioS],[39.6,-.08,E.ioS],[40.2,0,E.ioS],[40.6,.25,E.i2]])});return fov};
- return{b0:33,b1:41,N:b=>b>40.28&&b<40.7?26:b>40.92?8:b>35.6?18:b<33.2?20:15,scene:sc,ov:'sub',B,AR,sc,draw(b,e,s,N){if(b>=40.94){warmMist(e.g);return false}
+ return{b0:33,b1:41,N:b=>b>40.28&&b<40.7?26:b>40.92?8:b>38.68&&b<38.98?50:b>35.6?18:b<33.2?20:15,scene:sc,ov:'sub',B,AR,sc,draw(b,e,s,N){if(b>=40.94){warmMist(e.g);return false}
   const bm=midF(b,s,N),fov=cam(bm,e),Vm=viewOf(e);cam(b,e);steady(Vm,e,.25,LV.u,FB.u);const px=540/tan(fov*PI/360),mi=1-ss(34.9,36.2,b);P.yaw=kf(b,[[33,0],[36.3,0],[37.0,.95,E.io3],[37.7,.8],[38.75,.80],[39.45,-.62,E.io3],[40.1,-.50],[40.45,0,E.ioS]]);P.nod=.05*sin(b*3.1)+.10*ss(38.9,39.3,b)*(1-ss(39.6,40,b));const rt=root(b);B.update(rt);
   sky.sun(-.16,.085,-1);sky.u.uCt.value=b*.012;
   const drop=b<34.98?0:b;AR.g.visible=b<36.05;
