@@ -90,7 +90,7 @@ export default (eng,bkTex,tN)=>{const scene=new T.Scene(),t=veins(),{tV,tD}=vein
  const DW=[];{const R=rng(23);while(DW.length<ND){const r=.10+pow(R(),1.4)*1.1,a=R()*TAU,x=ip[0]+cos(a)*r*.7,y=ip[1]+sin(a)*r,v=-y/LL,w=HW*prof(v);if(v<.05||v>.97||abs(x)>w*.93)continue;DW.push([x,y,leafP(x/w,v)[2],(.004+.016*pow(R(),3))*(.7+r*.5),R()])}}
  const lobeAt=(s,u,v)=>{const b=lungP(s,u,v),i=U.uI.value;return[b[0]*(1+.085*(i-.6)*v),b[1]+.10*(i-.6)*ss(-.9,.5,b[1])-.05*(i-.6)*ss(-1.4,-2.6,b[1]),b[2]+thick(s,u,v)*i*(.8+.2*v)]};
  const Y0=1.35;
- return{b0:0,b1:3.8,N:b=>b<.9?28:b>1.85&&b<2.3?28:b>2.95&&b<3.3?28:b>3.55?28:18,scene,ov:false,draw(b,e,s,N){
+ return{b0:0,b1:3.8,N:b=>b<.4?28:b<.9?22:b>1.95&&b<2.3?28:b>2.95&&b<3.45?24:b>3.55?28:18,scene,ov:false,draw(b,e,s,N){
   // --- state
   const open=b<2?0:spring(b-2,10.5,6.2),pre=-.05*sin(PI*ph(b,1.78,2))*(b<2?1:0),m=clamp(b<2?0:open,0,1.12);
   const inh=b<2.05?0:b<3?E.ioS(ph(b,2.05,2.94))*1.12:lerp(1.12,.30,spring(b-3,10.5,5)),inf=b<2?0:.10+.9*inh*ph(b,2.02,2.3);
@@ -112,7 +112,7 @@ export default (eng,bkTex,tN)=>{const scene=new T.Scene(),t=veins(),{tV,tD}=vein
   if(b<1){const d=exp(lerp(log(.52),log(7.4),p)),el=lerp(.235,PI/2,pow(p,1.15)),az=lerp(-.36,0,ss(0,.8,p));tg=v3([I[0]-.055,I[1]+.12,I[2]+.035],[0,-.12,0],pow(p,1.6));ps=[tg[0]+d*cos(el)*sin(az),tg[1]-d*cos(el)*cos(az),tg[2]+d*sin(el)];fov=lerp(34,30,p);up=[0,sin(el),cos(el)];fd=hypot(ps[0]-I[0],ps[1]-I[1],ps[2]-I[2]);ap=lerp(.0042,.05,pow(p,1.3))}
   else{const z=key(b,[[1,7.4],[1.8,7.18],[2.26,8.7,E.o4],[2.95,8.35,E.ioS],[3.12,8.72,E.o3],[3.45,8.6]]);const az=b<2?0:-.20*ss(2.0,2.4,b)+.42*E.ioS(ph(b,2.25,3.0))-.22*E.o3(ph(b,3.0,3.5));sx=lerp(.193,-.103,E.o4(ph(b,2,2.26)))*(1-ss(3.45,3.72,b));tg=[.06*sin((b-1)*.9),-.12+.04*(b-1),0];ps=[tg[0]*-2.2+z*sin(az),tg[1]+.12*(b-1)-.05,z*cos(az)];ap=.05;fd=z}
   // drop: touches at 0, sinks into the leaf; reborn at the fork, runs down the right lobe, falls
-  D.m.scale.setScalar(1);D.m.visible=false;hd.visible=false;const rd=.050;
+  D.set(0,-90,0,.05,0,[0,-1,0]);D.m.visible=false;hd.visible=false;const rd=.050;
   if(b<.17){const k=E.o3(ph(b,.019,.14)),q=1-ph(b,.06,.17);hd.visible=true;hd.position.set(I[0],I[1],I[2]+rd*lerp(.985,.2,k)+dip);hd.scale.set(rd*(1+.75*k)*q,rd*(1+.75*k)*q,rd*lerp(1,.18,k)*q+1e-5)}
   const T0=3.42,T1=3.66;let dp=null;if(b>3.40){const w=pow(ph(b,T0,T1),1.9);let q=lobeAt(1,.0,min(w,1));q=[q[0]+J[0],q[1]+J[1]+yl,q[2]+J[2]+.045];const f=max(b-T1,0),tp=q;const y=tp[1]-1.2*f-26*f*f;dp=[tp[0],y,tp[2]];const rr=.062*E.o3(ph(b,3.40,3.47));D.set(dp[0],dp[1],dp[2],rr,clamp(.25+w*.5+f*4,0,.9)*ph(b,3.44,3.5),[0,-1,0])}
   if(b>3.45&&dp){const k=E.ioS(ph(b,3.45,3.72)),c=[dp[0],dp[1]-.0,dp[2]+3.0];tg=v3(tg,[dp[0],dp[1]+.22*(1-ph(b,3.66,3.8)),dp[2]],k);ps=v3(ps,c,k);ap=lerp(.05,.04,k);fd=lerp(fd,ps[2]-dp[2],k)}

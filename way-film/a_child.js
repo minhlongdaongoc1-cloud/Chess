@@ -122,7 +122,7 @@ export default eng=>{const scene=new T.Scene();
   if(b>42.36){const a=i=>b<42.38+.010*i?0:spring(b-(42.38+.010*i),16,8.5);text(g,'là một khu rừng',X,476,117.5,{ys:i=>a(i),dy:i=>off(i+3),alpha:i=>a(i)>0?1:0,fills:i=>i>6?C.natD:col,sel:mk(42.55,(l,i,t)=>({dx:-(1-min(l,1))*30,dy:(t=='n'?1:-1)*(1-l)*120,r:-(1-l)*2}))})}
   if(b>43.70){const em=244,L=layout('biết đi.',em),s=L.s;for(const l of L){if(l.c==' ')continue;const t=b-44-.012*l.i,w=l.w,u=clamp((t+.24)/.24);if(u<=0)continue;const st=max(t,0),amp=.115*exp(-st*.75),an=amp*sin(PI*2*st+(l.i%2?PI:0))+(1-u)*(l.i%2?.35:-.35),px=X+l.x+(an>0?w*.88:w*.12),hop=abs(sin(PI*2*st))*-16*exp(-st*1.0),py=768+(1-u)*(430-690*u)+hop+off(l.i+6);g.save();g.translate(px,py);g.rotate(an);const sq=t>0?1-.17*exp(-t*9)*cos(t*24):1+.10*u;g.scale(1/sqrt(sq),sq);g.beginPath();trace(g,l.c,X+l.x-px,0,L.sx,s,.5,1,tag=>{if(!tag)return true;const tt=b-44.09-.03*l.i,q=bounce(tt,.12);if(tt<-.12)return false;return{dx:(1-min(q,1))*230,dy:-34*sin(PI*clamp(q))*(tt<0?1:0)-(tt>0?(1-q)*60:0)-10*abs(sin(PI*2*st))*exp(-st),r:(1-min(q,1))*4}});g.fillStyle=col;g.fill();g.restore()}}};
  let hp=[960,640,1];
- return{b0:41,b1:46,N:b=>b>45.45||b<41.6||(b>43.72&&b<44.25)?48:18,scene,ov:'sub',draw(b,e){const S=pose(b),hb=heart(b);
+ return{b0:41,b1:46,N:b=>b>43.72&&b<44.06?48:b>44.05&&b<44.25?32:b>45.88?16:b>45.52?40:b<41.6?30:18,scene,ov:'sub',draw(b,e){const S=pose(b),hb=heart(b);
   uM.uRs.value=e.W/1920;uM.uWh.value=E.ioS(ph(b,41.6,45.6));uM.uSg.value=ss(41.12,41.7,b)*ss(45.86,45.55,b);LU.uBt.value=b;LU.uTm.value=b*1.4;LU.uWd.value=1+1.8*kick(b,[42,43,44,45],4)+6*min(1,S.air*8);LU.uLf.value=.16*S.im-.5*min(1,S.air*8);
   root.position.set(...OR);root.rotation.y=PSI;
   const sq=.055*S.im+.10*S.cr-.12*min(1,S.air*9),brt=.010*sin((b-41)*TAU*.5);

@@ -59,6 +59,8 @@ export function bird(eng,o={}){const A=atlas(eng.R),P=new Pose(),R=rng(11),N=N0(
    const d=d0*(1+.10*(R()-.5))*lerp(1,.80,tip);if(d>W-.03||R()<.05+.06*tip)continue;const uu=u+(d*.62+(R()-.5)*.10)/f.l,s=sd*min(1,d/max(W,.05));if(uu>.995)continue;const[X,Z]=fpt(f,uu,s);if(!f.tail&&Z<co(X)-.3&&X<33.6)continue;
    const eye=f.tail?ss(.13,.03,abs(uu-.86)):0,fl=R()<eye*.75||R()<.006||(!f.tail&&uu<.40&&R()<.10);const k=R();
    L.push({X,Z,h:fh(f,uu,s)-.05+.10*(m==0),s:s0*(fl?1.15:1),kd:fl?(R()<.5?4:0):k<.42?1:k<.66?0:k<.80?2:k<.93?6:7,ys:(m==0?1.25:.95)+.35*R(),col:fl?FLM():pick(clamp(.20+.50*n+.50*tip+(sd<0?.08:-.05)),lerp(.95,1.1,tip)),y:R()*6.283,f,u:uu,s})}}}
+ // a hem of low shrubs hides the ledge between the arm and the feather bases
+ for(let X=2.5;X<33.4;X+=.21)[0,-.28,-.62].forEach((h,k)=>{if(R()<.10)return;plan.push({X:X+.12*R(),Z:co(X)+[-.16,.08,.26][k]+.16*(R()-.5),h:h-.08*R(),s:(.27+.18*R())*(1-.2*X/34),kd:R()<.5?1:R()<.6?0:6,ys:.95,col:pick(.18+.5*R(),.95),y:R()*6.28})});
  for(let X=.6;X<34;X+=.24)for(const h of[0,-.45,-.95]){if(R()<.12+(h<-.6?.35:0)||h<-.2&&X>30)continue;const q=lerp(1.0,.35,X/34);plan.push({X:X+.1*R(),Z:le(X)+.10-.10*h*q+.12*R(),h:h*q-.10*R(),s:(.24+.17*R())*(1-.25*X/34),kd:R()<.5?1:R()<.5?0:6,ys:.9,col:R()<.03?FLM():pick(.15+.5*R(),.9),y:R()*6.28,edge:1})}
  // body: the same rainforest in three storeys; trees grow towards the light, bushes hang from the belly
  for(const[r,sd,big]of[[1.02,23,2],[.56,22,1],[.30,21,0]]){const w=26;for(const[a,v]of scatter(32,w,r,()=>true,sd)){const z=-20.9+a,q=ra(z),t=(v-w/2)/max(q*1.05,.3);if(abs(t)>PI||z>10.6)continue;const n=N.at(z*.035,t*.09+.3),neck=ss(-9,-13,z),head=ss(-17.2,-18.4,z),side=abs(t)/PI;if(big&&(neck>.55||side>.5)||big==1&&head>.3)continue;
