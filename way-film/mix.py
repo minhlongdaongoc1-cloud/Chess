@@ -46,7 +46,7 @@ def kw(x):
     return x
 def lufs(x):
     y=(kw(x)**2).sum(1);n=int(.4*SR);h=n//4;c=np.concatenate([[0],np.cumsum(y)]);p=np.array([(c[i+n]-c[i])/n for i in range(0,len(y)-n,h)]);l=lambda q:-.691+10*np.log10(q+1e-12);g=p[l(p)>-70];g=g[l(g)>l(g.mean())-10];return l(g.mean())
-def master(x,target=-14.,ceil=-1.2):
+def master(x,target=-14.,ceil=-1.9):
     x=shelf(shelf(peq(peq(shelf(filt(x,26,'high'),55,-1.8),165,2.6,.7),760,-2.8,.6),2600,-1.6,1),7500,1.6,1);x=x*10**((target-lufs(x[:L]))/20)
     for it in range(3):
         y=x
