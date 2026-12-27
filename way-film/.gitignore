@@ -1,0 +1,7 @@
+node_modules/
+chunks/
+stills/
+*.wav
+*.mp4
+_*
+env.json
