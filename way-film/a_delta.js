@@ -73,8 +73,8 @@ void main(){vec2 w=vec2(${X0.toFixed(1)}+u.x*${SZ.toFixed(1)},${Z0.toFixed(1)}+(
   set(w1,516-260*out,YW+(1-a1)*500+170*out,.03*exp(-max(0,b-10.05)*5)*sin((b-10.05)*22)-.2*out,b>=10&&go<1);
   set(w2,1375,YW+(1-a1)*560,-.03*exp(-max(0,b-10.05)*5)*sin((b-10.05)*22),b>=10&&b<10.78);
   set(w3,1402+260*out,YW+170*out,.2*out,b>10.38&&go<1);
-  w2.L.forEach((o,i)=>{const u=ph(b,10.27+.05*i,10.56+.055*i),h=HM[0][i],q=E.i2(u);o.position.set(h.x+q*5.2,h.y+.30*sin(PI*u)-.55*u*u,h.z+.4*q);o.rotation.set(1.6*q,0,-2.6*q);o.visible=u<1});
-  w3.L.forEach((o,i)=>{const t0=10.40+.035*i,u=b<t0?0:spring(b-t0,10.5,6.5),h=HM[1][i];o.position.set(h.x,h.y-(1-u)*1.9+.012*sin(b*5+i*1.3)*clamp(u),h.z);o.rotation.set((1-u)*-.9,0,(1-u)*(i%2?.35:-.35));o.visible=b>t0});
+  w2.L.forEach((o,i)=>{const u=ph(b,10.21+.045*i,10.47+.05*i),h=HM[0][i],q=E.i2(u);o.position.set(h.x+q*5.2,h.y+.30*sin(PI*u)-.55*u*u,h.z+.4*q);o.rotation.set(1.6*q,0,-2.6*q);o.visible=u<1});
+  w3.L.forEach((o,i)=>{const t0=10.33+.03*i,u=b<t0?0:spring(b-t0,10.5,7.4),h=HM[1][i];o.position.set(h.x,h.y-(1-u)*1.9+.012*sin(b*5+i*1.3)*clamp(u),h.z);o.rotation.set((1-u)*-.9,0,(1-u)*(i%2?.35:-.35));o.visible=b>t0});
   {const o=w3.mark(2,'s'),h=o.userData.home,t0=10.69,l=bounce(b-t0,.13);o.position.set(h.x+(1-min(l,1))*.4,h.y+(1-l)*1.0,h.z+(1-min(l,1))*.6);o.rotation.z=(1-l)*2;o.visible=b>t0-.13}
   TR.forEach((q,i)=>{const s=q[2];tr.set(i,q[0],s*.45,q[1],s,s*1.05,s,0,q[3]*6,0)});if(!tr.ok){tr.done();tr.ok=1}
   const g=ss(10.05,10.5,b);Object.assign(e.light,{dir:[.42,.50,-.95],soft:.06,key:lerp(.5,3.9,g),sky:lerp(.05,.50,g),amb:lerp(.05,.10,g),keyC:'#ffd08a',skyC:'#bfd8e0',bg:css('#4a160d','#20393a',ss(10.12,10.5,b)),F:{x:tg[0],y:0,z:tg[2],r:lerp(13,3,ph(b,11.4,11.8)),d:40}});
