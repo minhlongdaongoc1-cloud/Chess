@@ -1,6 +1,6 @@
 // 12-17: water -> tree rings -> (b_finger.js) fingertip. One phase field Phi (distance from the pith and from the words, blended into the outline further out); its level lines are ripples and growth rings.
 import {T,C,E,ph,clamp,lerp,lin,mesh,custom,solid,rnd,XH,text} from './engine.js';
-import {NZ,sdf,baton,Drop} from './kit.js';
+import {NZ,sdf,baton,pool,Drop} from './kit.js';
 import {RINGS} from './cues.js';
 import {print,finger} from './b_finger.js';
 import {sin,cos,PI,TAU,exp,abs,min,max,floor,hypot,pow,sqrt,log,kf,sm,hit,pop,cam,pass,D0} from './b_kit.js';
@@ -65,7 +65,7 @@ vec3 albedo(vec3 base,vec2 uv0,vec3 P,inout vec3 n,inout float gloss,inout float
  // everything that is a function of the beat, 12-20
  function state(b){
   // growth: one ring per cue, bark at the end
-  let fr=0;RINGS.forEach(t=>{fr+=hit(b-t,.16,20,8)});U.kFr.value=fr;U.kBk.value=E.ioS(ph(b,13.9,14.62))*(1+.06*pop(b-14.625,20,7));U.kSn.value=.55*RINGS.reduce((s,t)=>s+pop(b-t,26,9),0);
+  let fr=0;RINGS.forEach(t=>{fr+=hit(b-t,.16,20,8)});U.kFr.value=fr-.045*(1-ph(b,12,12.02));U.kBk.value=E.ioS(ph(b,13.9,14.62))*(1+.06*pop(b-14.625,20,7));U.kSn.value=.55*RINGS.reduce((s,t)=>s+pop(b-t,26,9),0);
   let k=0;for(let i=0;i<5;i++)U.kWv.value[i].set(0,0,1);for(let i=RINGS.length-1;i>=0&&k<5;i--)if(b>=RINGS[i]){const t=b-RINGS[i];U.kWv.value[k++].set(rwi(min(i+1,12.9))+t*3.6,(i?.34:.62)*exp(-t*2.1)*min(1,t/.03),.28+t*.75)}
   const inf=t0=>14*(1-hit(b-t0,.012,9,5));fu.kK.value.set(0,inf(12.5),inf(13));fu.kFar.value=E.ioS(ph(b,12.3,13.1));                                        // words push the rings aside when they arrive
   U.kCr.value.set(hit(b-13,.1,14,6)*.8+.2*hit(b-14,.1,14,6),hit(b-14,.12,14,6),.7*hit(b-14.5,.1,14,6));U.kGl.value=(b<12.03?0:hit(b-12.02,.3,10,4));
@@ -83,5 +83,6 @@ vec3 albedo(vec3 base,vec2 uv0,vec3 P,inout vec3 n,inout float gloss,inout float
   const x=kf(b,[[12,0],[12.5,-1.5,E.ioS],[13,-1.0,E.ioS],[14.9,-.8],[15.12,-.35,E.o3]]),y=kf(b,[[12,0],[13,.15,E.ioS],[15.2,.1],[16,-.12]]);
   cam(e,{S,x,y,az:kf(b,[[12,0],[13,.10,E.ioS],[14.9,-.12,E.ioS],[15.3,-.10,E.ioS],[17,.07,E.ioS]]),el:kf(b,[[12,0],[13,-.14,E.ioS],[14.9,-.20,E.ioS],[15.5,-.05,E.ioS],[17,-.02]]),roll:kf(b,[[12,0],[13,.05,E.ioS],[14.95,-.045,E.ioS],[15.4,0,E.ioS]])});
   const q=sm(14.98,15.1,b);Object.assign(L,{key:2.5,sky:lerp(.55,.42,q),amb:lerp(.10,.10,q),keyC:'#ffe6c4',skyC:'#cfe6e2',bg:'#0A2B30',soft:.07,F:{x:-.5,y:0,z:-.5,r:10.5,d:40}});L.dir=[lerp(-.72,-.80,q),lerp(.52,.46,q),lerp(.50,.47,q)];Object.assign(e.post,{bloom:b<12.02?0:.22,th:.9});if(disc.visible){rect();F.run()}return 1}
- const over=(b,e)=>{const t=b-12;if(t<.08)baton(e.g,960,540,26*(1-E.i2(clamp(t/.075))))};
+ const over=(b,e)=>{const t=b-12,g=e.g,r=26*(1-E.i2(clamp(t/.075)));if(t<=0)return pool(g);                                                                                          // first frame = the hand-off picture itself
+  if(t<.08&&r>0){baton(g,960,540,r,.35);g.save();g.beginPath();g.arc(960,540,r+.5,0,7);g.clip();baton(g,960,540,r);g.restore()}};
  return{sc,BASE,draw,over,state,disc,drop,fg,FU,LET,words:{vân,gỗ,tay,hoa}}}

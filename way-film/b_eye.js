@@ -5,6 +5,7 @@ import {heart} from './cues.js';
 import {sin,cos,PI,TAU,exp,abs,min,max,floor,hypot,pow,sqrt,log,atan2,kf,sm,hit,pop,cam,pass,glow} from './b_kit.js';
 const W1='mắt',W2='mặt',W3='trời';
 const RP=3.45,RI=6.7;
+export const ACC={x:1070,y:365};                                              // rest place of the golden accent (px): the drop of the flower flies there
 // ---------------- fibres of the iris, painted once in polar coordinates (x = angle, y = pupil .. limbus)
 export function fibres(e){const W=4096,H=512,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},A=mk(),B=mk(),g=A.getContext('2d',{willReadFrequently:true}),B0=mk(),q=B0.getContext('2d',{willReadFrequently:true}),R=rng(5);
  g.fillStyle='#2c2c2c';g.fillRect(0,0,W,H);q.fillStyle='#000';q.fillRect(0,0,W,H);
@@ -51,7 +52,7 @@ void main(){vec2 pw=vP.xy*kSc,p=pw-kC.xy;float r=length(p),an=atan(p.y,p.x),th=(
  float p2=(an+.95)/.55,v3=(r-kC.w*.74)/.55;c+=kRf*vec3(.40,.55,.52)*.16*smoothstep(0.,.3,p2)*smoothstep(1.,.7,p2)*smoothstep(0.,.3,v3)*smoothstep(1.,.6,v3);
  // ignition: light runs out from the dot; the fibres are lit from behind, part, and become rays
  float d=length(pw-kIg.xy),al=1.;if(kIg.z>0.){float fr=smoothstep(kIg.z,kIg.z-.35,d);al=mix(1.,1.-pu,fr);float w=smoothstep(kIg.z+.5,kIg.z-1.5,d);vec3 au=mix(vec3(1.5,.92,.34),vec3(1.1,.42,.10),smoothstep(0.,1.,t))*(.10+1.7*h*h);c=mix(c,au*(1.-pu),w*kGo*(1.-.65*lim));c+=vec3(1.,.72,.30)*exp(-max(r-kC.z,0.)*1.5)*.9*w*(1.-pu);}
- if(kSh>0.){vec2 bx=abs(pw-vec2(-.2,3.05))-vec2(6.0,.75);c*=mix(vec3(1.),vec3(.10,.17,.17),kSh*smoothstep(2.0,-.2,length(max(bx,0.))));}                                                  // the sky darkens where the new words land
+ if(kSh>0.)c*=mix(vec3(1.),vec3(.085,.165,.175),kSh*smoothstep(.6,3.3,pw.y+.10*abs(pw.x)));                                                       // the sky darkens from above, where the new words land
  if(kSk>0.){float f=kSk*2.7-.55*(1.-min(t,1.))+.40*smoothstep(.98,1.15,t);float m=smoothstep(f-.55,f+.25,h);float k=mix(1.,m,smoothstep(0.,.25,kSk));k*=1.-smoothstep(.55,1.,kSk);al*=k;}
  if(kCut>0.)al*=smoothstep(1.03,.985,t);
  gl_FragColor=vec4(c*al,al);}`,U,{pre:true,geo:new T.PlaneGeometry(60,40),ro:1});
@@ -76,17 +77,17 @@ vec3 LP(float x,float v){float y0=lid(x,kL),y=y0+${s.toFixed(1)}*(v*v*7.5+.06*si
  const aS=res('ắ','s'),aN=res('ặ','n'),bS=markAt('ắ','b',1),bN=markAt('ặ','b',1);
  // golden body: polar outline r[] around x,y (px), em px, stretched st along direction di
  const gold=(g,x,y,em,R,o={})=>{const sx=o.sx??1,sy=o.sy??1,rm=R.reduce((a,b)=>a+b,0)/R.length*em,gl=o.glow??1;if(gl>0){const q=g.createRadialGradient(x,y,rm*.5,x,y,rm*(3.8+(o.big||0)));q.addColorStop(0,`rgba(255,176,40,${.60*gl})`);q.addColorStop(.35,`rgba(255,160,40,${.18*gl})`);q.addColorStop(1,'rgba(255,150,30,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,rm*(3.8+(o.big||0)),0,7);g.fill()}
-  g.save();g.translate(x,y);g.scale(sx,sy);const q=g.createRadialGradient(-rm*.2,-rm*.25,0,0,0,rm*1.5);q.addColorStop(0,'#FFF6D0');q.addColorStop(.35,'#FFD45E');q.addColorStop(.75,'#F8A41F');q.addColorStop(1,'#CF6408');g.fillStyle=o.fill||q;g.beginPath();R.forEach((r,i)=>{const a=-PI+(i+.5)/R.length*TAU;i?g.lineTo(cos(a)*r*em,sin(a)*r*em):g.moveTo(cos(a)*r*em,sin(a)*r*em)});g.closePath();g.fill();g.restore()};
+  g.save();g.translate(x,y);g.scale(sx,sy);const q=g.createRadialGradient(-rm*.2,-rm*.25,0,0,0,rm*1.5);const dp=o.deep||0;q.addColorStop(0,css('#FFF6D0','#FFE27A',dp));q.addColorStop(.35,css('#FFD45E','#F9A01C',dp));q.addColorStop(.75,css('#F8A41F','#DF5F0C',dp));q.addColorStop(1,css('#CF6408','#A02E08',dp));g.fillStyle=o.fill||q;g.beginPath();R.forEach((r,i)=>{const a=-PI+(i+.5)/R.length*TAU;i?g.lineTo(cos(a)*r*em,sin(a)*r*em):g.moveTo(cos(a)*r*em,sin(a)*r*em)});g.closePath();g.fill();g.restore()};
  const T0=22,T1=22.5,FL=(b)=>clamp((b-T0)/(T1-T0));
  function state(b){                                                       // where the word is
-  const m=E.io3(ph(b,22.76,23)),k=m+(b>23?.012*pop(b-23,18,7):0);return{x:lerp(X0,925-text0(W2,300),k),y:lerp(Y0,330,k),em:lerp(EM0,300,k)}}
- const sun=b=>({x:960,y:kf(b,[[22.5,540],[22.74,540],[23,672,E.io3],[24.7,600,E.ioS]]),r:kf(b,[[22.5,345],[22.74,345],[23,238,E.io3],[24.7,110,E.ioS]])});
+  const m=E.io3(ph(b,22.82,23)),k=m+(b>23?.012*pop(b-23,18,7):0);return{x:lerp(X0,925-text0(W2,300),k),y:lerp(Y0,330,k),em:lerp(EM0,300,k)}}
+ const sun=b=>({x:960,y:kf(b,[[22.5,540],[22.80,540],[23,672,E.io3],[24.7,600,E.ioS]]),r:kf(b,[[22.5,345],[22.80,345],[23,238,E.io3],[24.7,110,E.ioS]])});
  function words(b,e){const g=e.g,s=state(b),L=layout(W2,s.em),a=L[1],ink=(c,h)=>{ // ink() draws the coral parts
    const land=pop(b-T1,24,7);g.fillStyle=c;g.beginPath();
    for(const l of L){const dy=(l.i==1?1:.45)*9*land*(b>=T1?1:0);trace(g,l.c,s.x+l.x,s.y+dy,L.sx,L.s,.5,1,t=>{if(!t)return true;if(t=='n')return b>=23.35?true:false;if(t=='b'){const f=E.o3(ph(b,T0,T0+.12)),up=1-FL(b);return{dx:(bS.x-bN.x)*s.em*(b<T1?1-0*f:0)*up,dy:(bS.y-bN.y)*s.em*up-6*pop(b-T0,20,6)}}return true})}g.fill()};
   if(b<22.5){const x0=e.proj(-13,0,0)[0];g.save();g.beginPath();const U1=U.kLU.value,U2=U.kLL.value,lid=(x,k)=>k.x*pow(max(1-x*x*U.kLw.value,0),k.y);for(let i=0;i<=40;i++){const x=-12+24*i/40,q=e.proj(x,lid(x,U1)-.05,1.3);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])}for(let i=40;i>=0;i--){const x=-12+24*i/40,q=e.proj(x,lid(x,U2)+.05,1.3);g.lineTo(q[0],q[1])}g.closePath();g.clip()}
   const nI=E.o3(ph(b,20.0,20.14));
-  if(b<20.3){g.save();g.translate(960,540);const z=lerp(.55,1,hit(b-20,.05,12,6));g.scale(z,z);g.translate(-960,-540)}
+  if(b<20.3){g.save();g.translate(960,540);const z=exp(-.174*exp(-(b-20)*26));g.scale(z,z);g.translate(-960,-540)}
   ink(C.body);
   if(b>T1){const q=sun(b),R=U.kIg.value.z*100,dx=dot0.x,dy=dot0.y;g.save();g.beginPath();g.arc(q.x,q.y,q.r+1,0,7);g.clip();g.beginPath();g.arc(dx,dy,max(R-20,0),0,7);g.clip();ink(C.bodyD);g.restore()}
   if(b<20.3)g.restore();
@@ -96,12 +97,13 @@ vec3 LP(float x,float v){float y0=lid(x,kL),y=y0+${s.toFixed(1)}*(v*v*7.5+.06*si
   if(b<T0){g.save();g.translate(ax,ay+lift);g.rotate(wob);g.translate(-ax,-ay-lift);gold(g,ax,ay+lift,s.em*K0,aS.r,{glow:.60*tw,sy:1+.10*E.ioS(ph(b,21.8,21.97))});g.restore()}
   else if(b<T1){const y=lerp(ay-10,ny,f*f),m=sm(0,.55,f),R=aS.r.map((r,i)=>lerp(r,aN.r[i],m)),v=f;{const q=g.createRadialGradient(lerp(ax,nx,sm(0,.8,f)),y,0,lerp(ax,nx,sm(0,.8,f)),y,s.em*.19);q.addColorStop(0,'rgba(20,3,0,.75)');q.addColorStop(.45,'rgba(20,3,0,.5)');q.addColorStop(1,'rgba(20,3,0,0)');g.fillStyle=q;g.beginPath();g.arc(lerp(ax,nx,sm(0,.8,f)),y,s.em*.19,0,7);g.fill()}
    gold(g,lerp(ax,nx,sm(0,.8,f)),y,s.em*lerp(K0,1,sm(.3,1,f)),R,{glow:.8,sx:1-.24*v*(f<.97?1:.5),sy:1+.62*v})}
-  else if(b<23.35){const t=b-T1,sq=.42*exp(-t*9)*cos(t*30);gold(g,nx,ny+9*pop(t,24,7)*0,s.em,aN.r,{glow:max(0,1.2*exp(-t*3.2)),big:5*exp(-t*5),sx:1+sq,sy:1-sq*.9,fill:t>.30?css('#F8A41F',C.body,ph(t,.30,.62)):null})}
+  else if(b<23.35){const t=b-T1,sq=.42*exp(-t*9)*cos(t*30);gold(g,nx,ny+9*pop(t,24,7)*0,s.em,aN.r,{glow:max(0,1.2*exp(-t*3.2)),big:5*exp(-t*5),sx:1+sq,sy:1-sq*.9,deep:ph(t,.03,.10)*(1-ph(t,.44,.58)),fill:t>.58?css('#F8A41F',C.body,ph(t,.58,.84)):null})}
   if(b<22.5)g.restore();
   // trời
   if(b>22.86){const t=b-23,f=ph(b,22.86,23),q=E.i3(f),dx=t<0?(1-q)*1250:16*pop(t,20,7);text(g,W3,985+dx,330,300,{fill:C.nat,sel:(i,m)=>{if(!m)return true;const tt=t-(i==2?.07:.12);if(tt<-.14)return false;const k=ph(tt,-.14,0);return{dy:tt<0?-420*(1-k*k):-34*exp(-tt*9)*abs(sin(tt*19)),r:tt<0?(1-k)*(i==2?-1.2:1):0}}})}}
  let dot0={x:960,y:690};{const s={x:X0,y:Y0,em:EM0},a=layout(W2,EM0)[1];dot0={x:s.x+a.x+aN.x*EM0,y:s.y+aN.y*EM0}}
- const LA=b=>{const k=1-ph(b,24.75,24.92),h=(t,o)=>b<=t?0:1-exp(-(b-t)*15)*(1+0*o)+o*k*exp(-(b-t)*5)*sin((b-t)*9)*(1-exp(-(b-t)*15));return min(1.02,.52*E.o3(ph(b,23.2,24))+.28*h(24,.10)+.20*h(24.5,.10)+ph(b,24.75,24.92)*.002)*(k>0?1:0)+(k>0?0:1)};      // the hills arrive on the chords
+ const LA=b=>kf(b,[[23.1,0],[24,.60,E.ioS],[24.55,.93,E.ioS],[24.86,1,E.ioS]]);      // the hills rise and arrive on the chords
+ {const a=layout(W2,EM0)[1];ACC.x=X0+a.x+aS.x*EM0;ACC.y=Y0+(aS.y-.062)*EM0}
  function setLight(e){Object.assign(e.light,{key:2.2,sky:.8,amb:.16,keyC:'#ffe9cc',skyC:'#d4e8e4',bg:'#0A2B30',soft:.12,F:{x:0,y:0,z:0,r:12,d:40}});e.light.dir=[-.5,.75,.8];Object.assign(e.post,{bloom:.22,th:.9})}
  function drawA(b,e){const h=heart(b),S=exp(-.174*exp(-(b-20)*26));setLight(e);
   U.kC.value.set(0,0,RP*(1-.075*h+.012*sin(b*3)),RI);U.kIg.value.z=-1;U.kGo.value=U.kSk.value=0;U.kRf.value=1;
@@ -110,8 +112,8 @@ vec3 LP(float x,float v){float y0=lid(x,kL),y=y0+${s.toFixed(1)}*(v*v*7.5+.06*si
   U.kLU.value.set(lerp(-.7,lerp(6.6,6.05,q)+.10*sin(b*1.7),o),lerp(1,.75,o));U.kLL.value.set(lerp(-.85,lerp(-6.8,-6.25,q),o),lerp(1,.8,o));lu.visible=ll.visible=la.mesh.visible=true;U.kRo.value=.10*E.o3(ph(b,20,20.6));
   cam(e,{S:S*(1+.02*ph(b,20,22.5)),x:0,y:0,az:.035*sin((b-20)*1.1),el:.02*sin((b-20)*.9+1),roll:lerp(-.14,0,E.o3(ph(b,20,20.5))),ap:.55});return 1}
  function drawB(b,e){setLight(e);const t=b-T1,q=sun(b);cam(e,{S:1});
-  U.kC.value.set(0,(540-q.y)/100,q.r/100,kf(b,[[22.5,RI],[22.76,RI*.985],[23,RI*.93,E.io3],[24.5,46,E.i3]]));U.kIg.value.set((dot0.x-960)/100,(540-dot0.y)/100,15*E.o3(ph(b,T1,22.98))+.02);U.kGo.value=E.ioS(ph(b,22.52,23));U.kSk.value=ph(b,22.97,24.2);U.kSh.value=.85*E.ioS(ph(b,22.80,23.0));U.kLw.value=1/150;U.kRf.value=1-ph(b,22.55,22.8);
+  U.kC.value.set(0,(540-q.y)/100,q.r/100,kf(b,[[22.5,RI],[22.80,RI*.985],[23,RI*.93,E.io3],[24.5,46,E.i3]]));U.kIg.value.set((dot0.x-960)/100,(540-dot0.y)/100,15*E.o3(ph(b,T1,22.90))+.02);U.kGo.value=E.ioS(ph(b,22.52,23));U.kSk.value=ph(b,22.97,24.2);U.kSh.value=.85*E.ioS(ph(b,22.80,23.0));U.kLw.value=1/150;U.kRf.value=1-ph(b,22.55,22.8);
   const o=E.i2(ph(b,22.6,23.3));U.kLU.value.set(6.05+.10*sin(b*1.7)+9*o,.75);U.kLL.value.set(-6.25-9*o,.8);lu.visible=ll.visible=la.mesh.visible=o<1;iris.visible=b<24.25;
   dawn(e.ug,{x:q.x,y:q.y,r:q.r,hor:lerp(760,600,E.ioS(ph(b,23,24.7))),land:LA(b)});
   const f=ph(b,24.3,24.9);Object.assign(e.post,{bloom:.22*(1-f),th:.9});if(f>=1)Object.assign(e.post,{bloom:0,th:.85});return 1}
- return[{b0:20,b1:22.5,N:16,scene:sc,draw:drawA,overlay:words,ov:'sub'},{b0:22.5,b1:25,N:12,scene:sc,draw:drawB,overlay:words,ov:'sub',under:true}]}
+ return[{b0:20,b1:22.5,N:16,scene:sc,draw:drawA,overlay:words,ov:'sub'},{b0:22.5,b1:25,N:16,scene:sc,draw:drawB,overlay:words,ov:'sub',under:true}]}

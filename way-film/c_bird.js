@@ -5,7 +5,7 @@ import {cm,ss,crv,N0} from './c_lib.js';
 import {Forest,atlas,MIST} from './c_trees.js';
 const {sin,cos,PI,abs,max,min,floor,hypot,sqrt,atan2,exp,pow,sign,tan}=Math;
 // where the two words stand on the right wing: middle, text direction, view direction, half width
-export const WZ={C:[20.6,-1.7],T:[.436,.90],V:[.90,-.436],w:8.6};export const glade=(x,z,big)=>{const a=(x-WZ.C[0])*WZ.T[0]+(z-WZ.C[1])*WZ.T[1],d=(x-WZ.C[0])*WZ.V[0]+(z-WZ.C[1])*WZ.V[1];return abs(a)<WZ.w+(big?1:0)&&d<(big?1.6:.9)&&d>(big?-7.5:-3.4)-.5*sin(a*1.3)};
+export const WZ={C:[22.0,1.2],T:[.436,.90],V:[.90,-.436],w:9.6};export const glade=(x,z,big)=>{const a=(x-WZ.C[0])*WZ.T[0]+(z-WZ.C[1])*WZ.T[1],d=(x-WZ.C[0])*WZ.V[0]+(z-WZ.C[1])*WZ.V[1];return abs(a)<WZ.w+(big?1:0)&&d<(big?1.6:.9)&&d>(big?-7.5:-3.4)-.5*sin(a*1.3)};
 export const SM=46,NJ=46;                                     // half span along the bone line, samples
 const cu=(x,k)=>crv(x,k.map(([a,v])=>[a,[v]]))[0];            // smooth curve through [x,y] pairs
 // ---------------------------------------------------------------- plan of the right wing (X along the span, Z chord, straight reference axis Z=0)
@@ -50,8 +50,8 @@ export function bird(eng,o={}){const A=atlas(eng.R),P=new Pose(),R=rng(11),N=N0(
  const pick=(t,v)=>{const x=clamp(t*4.6+(R()-.5)*1.5,0,4.99),i=floor(x);return mixc(GRN[i],GRN[i+1],x-i).multiplyScalar(v*(.72+.5*R()))};
  // coverts: rainforest. giants, middle storey, small ones; a river along the wing bone stays free
  const inC=(x,z)=>{const X=x,Z=z-10;return X>.2&&X<33.6&&Z>le(X)+.15&&Z<co(X)-.1&&abs(Z-bn(X)-.35*sin(X*.9))>.17+.10*sin(X*1.7)};
- for(const[r,sd,sc,lo]of[[2.5,5,.86,1],[.80,6,.50,0],[.50,7,.30,0]]){for(const[x,z]of scatter(34,20,r,inC,sd)){const Z=z-10,c=(Z-le(x))/(co(x)-le(x)),n=N.at(x*.031,Z*.031),edge=ss(.74,1,c);const s=sc*(.78+.5*R()*(lo?1:.8))*(1-.25*ss(24,34,x));
-   if(!lo&&R()<.05||r>.6&&glade(x,Z)||lo&&glade(x,Z,1))continue;const k=R(),kd=lo?(k<.55?3:k<.8?4:0):k<.34?0:k<.60?1:k<.74?2:k<.80?4:k<.89?5:k<.97?6:7,fw=edge>.55&&R()<.30||R()<.012;
+ for(const[r,sd,sc,lo]of[[2.5,5,.86,1],[.80,6,.50,0],[.50,7,.30,0],[.34,8,.255,0]]){for(const[x,z]of scatter(34,20,r,inC,sd)){const Z=z-10,c=(Z-le(x))/(co(x)-le(x)),n=N.at(x*.031,Z*.031),edge=ss(.74,1,c);const s=sc*(.78+.5*R()*(lo?1:.8))*(1-.25*ss(24,34,x))*(glade(x,Z)?.82:1);
+   if(!lo&&R()<.05||r>.6&&glade(x,Z,1)||r<.4&&!glade(x,Z,1))continue;const low=glade(x,Z,1),k=R(),kd=low?(R()<.6?1:0):lo?(k<.55?3:k<.8?4:0):k<.34?0:k<.60?1:k<.74?2:k<.80?4:k<.89?5:k<.97?6:7,fw=edge>.55&&R()<.30||R()<.012;
    plan.push({X:x,Z,h:-.12,s,kd,ys:.9+.3*R(),col:fw?mixc('#E2672F','#F6B84A',R()*R()).multiplyScalar(.95):pick(.10+.75*n*.8+.22*edge,lo?.95:1),y:R()*6.283})}}
  // feathers: trees planted in rows like the barbs, both sides of a clear shaft; lighter towards the tips
  const FLM=()=>{const k=R();return k<.62?mixc('#D9481F','#F0722E',R()):k<.86?mixc('#F0802C','#FFC64A',R()):mixc('#F4B9B0','#FFF1E6',R())};

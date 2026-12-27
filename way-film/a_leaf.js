@@ -1,7 +1,7 @@
 // A1 (beats 0-3.8): a drop lands on a leaf; the leaf hangs in the sun; it opens like a book and is a pair of lungs; it breathes out; the drop runs down and falls.
 import {T,C,custom,mesh,lin,clamp,lerp,ph,E,rnd,noise1,spring,paintTex,text,layout,Yarn,Inst,shared} from './engine.js';
 import {NZ,scatter,grow,rng,Drop} from './kit.js';
-import {sin,cos,tan,PI,TAU,abs,min,max,pow,exp,sqrt,floor,hypot,ss,key,slam,bounce,v3,BUMP,bake,wordMat,word,atPx,bez} from './a_lib.js';
+import {sin,cos,tan,PI,TAU,abs,min,max,pow,exp,sqrt,floor,hypot,ss,key,slam,bounce,v3,BUMP,bake,wordMat,word,atPx,bez,stick} from './a_lib.js';
 const {log,round}=Math;
 // ---------------------------------------------------------------- shape
 export const LL=3.0,HW=.96;
@@ -46,7 +46,7 @@ function lobeGeo(s){const pos=[],p2=[],n1=[],n2=[],n3=[],at=[],ix=[],uv=[],eps=1
    pos.push(...a);p2.push(...b);n1.push(...nl);n3.push(nb[0],nb[1],nb[2]*1);at.push(a[0]/2+.5,v,sh,thick(s,u,v));uv.push(u,v);if(i<NU&&j<NV){const k=o+j*W+i;sh>0?ix.push(k,k+W,k+1,k+1,k+W,k+W+1):ix.push(k,k+1,k+W,k+1,k+W+1,k+W)}}}
  const g=new T.BufferGeometry(),f=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));f('position',pos,3);f('normal',n1,3);f('aP',p2,3);f('aN',n3,3);f('aT',at,4);f('uv',uv,2);g.setIndex(ix);return g}
 const DIP=`uniform vec4 uIm,uIw;float dip(vec2 p){float r=length(p-uIm.xy);return uIm.z*exp(-r*r*uIm.w)+uIw.x*exp(-r*uIw.y)*sin(r*uIw.z-uIw.w)*smoothstep(0.,.03,uIw.w-r*uIw.z+3.);}`;
-function bladeMat(U){return custom({side:T.DoubleSide,col:'#ffffff',gloss:.5,uniforms:U,decl:`uniform sampler2D tV,tQ,tN,tW;uniform vec4 uGo,uRo,uCor,uWo;uniform vec3 uWc;uniform float uWa,uWz,uBr;`,
+function bladeMat(U){return custom({side:T.DoubleSide,col:'#ffffff',gloss:.22,uniforms:U,decl:`uniform sampler2D tV,tQ,tN,tW;uniform vec4 uGo,uRo,uCor,uWo;uniform vec3 uWc;uniform float uWa,uWz,uBr;`,
  vdecl:`attribute vec3 aP,aN;attribute vec4 aT;uniform float uM,uI,uSd;`+DIP,
  surf:`void surf(inout vec3 p,inout vec3 n,vec2 q){float m=clamp(uM-(1.-uM)*uM*1.2*(.5-abs(q.x)*.5),0.,1.2);vec3 a=p;a.z+=aT.z*.003+dip(p.xy);vec3 b=aP;float I=uI*(.8+.2*aT.y);b.x*=1.+.085*(uI-.6)*aT.y;b.y+=.10*(uI-.6)*smoothstep(-.9,.5,aP.y)-.05*(uI-.6)*smoothstep(-1.4,-2.6,aP.y);b.z+=aT.z*(.004+aT.w*I);
  p=mix(a,b,m);vec3 nb=normalize(mix(vec3(0.,0.,1.),aN,clamp(I*1.1,0.,1.)));n=normalize(mix(n,nb,clamp(m,0.,1.)))*aT.z;vX=vec4(aT.x,aT.y,q.x,clamp(m,0.,1.));}`,
@@ -80,9 +80,11 @@ export default (eng,bkTex,tN)=>{const scene=new T.Scene(),t=veins(),{tV,tD}=vein
  const D=new Drop();D.m.userData.noShadow=true;scene.add(D.m);
  // crown of droplets, motes in the beam, pollen of the first breath
  const gm=custom({col:'#FFC23A',emi:1.25}),dgeo=new T.SphereGeometry(1,14,10),NC=46,cr=new Inst(dgeo,D.mat,NC),NM=420,mo=new Inst(new T.IcosahedronGeometry(1,1),gm,NM),NPp=1500,po=new Inst(new T.IcosahedronGeometry(1,1),custom({col:'#FFC94A',emi:1.35}),NPp);for(const q of[cr,mo,po]){q.m.userData.noShadow=true;scene.add(q.m)}
+ // the first drop, seen as close as an eye can get: amber body, caustic at the foot, the net of the leaf upside down inside it
+ const hd=mesh(new T.SphereGeometry(1,64,48),custom({gloss:0,col:'#ffffff',uniforms:{tN:{value:tN}},albedo:'uniform sampler2D tN;vec3 albedo(vec3 b,vec2 q,vec3 P,vec3 n,inout float gloss,inout float emi){vec3 V=normalize(cameraPosition-P);float nv=max(dot(n,V),0.);vec3 r=refract(-V,n,.75);vec4 k=texture2D(tN,(P.xy+r.xy*.16)*5.5);vec3 c=mix(vec3(.50,.13,.006),vec3(1.,.50,.055),smoothstep(.05,.85,nv));c*=.70+.42*smoothstep(0.,.30,k.r);float ca=max(dot(n,normalize(-uSun+V*.75)),0.);c+=vec3(1.05,.72,.22)*pow(ca,3.)*.85;c*=mix(.30,1.,smoothstep(0.,.50,nv));c+=vec3(1.,.93,.75)*pow(max(dot(reflect(-V,n),uSun),0.),60.)*2.2+vec3(.45,.60,.42)*pow(1.-nv,3.)*.35*max(n.z,0.);emi=1.;return c;}'}));hd.userData.noShadow=true;scene.add(hd);
  // hairs of the leaf near the drop
  const ip=leafP(...IMP),NH=2600,hair=new Yarn({n:NH,seg:5,silk:0,gloss:0,uniforms:{uIm:U.uIm,uIw:U.uIw,uJ:{value:new T.Vector3(...J)},uHa:{value:1}},decl:'uniform vec3 uJ;uniform float uHa;'+DIP,path:'vec3 path(float u,vec4 A,vec4 B){return uJ+A.xyz+vec3(B.xy*(u*.55+u*u*.45),u*B.z)+vec3(0.,0.,dip(A.xy));}',thick:'float thick(float u,vec4 A,vec4 B){return (1.-.85*u)*uHa;}',tint:'vec3 tint(float u,float a,vec4 A,vec4 B,vec3 c,inout float emi){emi=1.;return c*(.35+.65*u)*(.5+.5*A.w);}'});hair.mesh.userData.noShadow=true;scene.add(hair.mesh);
- {const R=rng(11);let k=0;for(let i=0;i<NH;i++){const r=pow(R(),1.7)*1.1+.03,a=R()*TAU,x=ip[0]+cos(a)*r*.75,y=ip[1]+sin(a)*r;const v=-y/LL,w=HW*prof(v);if(v<=0||v>=1||abs(x)>w*.97)continue;const z=leafP(x/w,v)[2],l=.020+.030*R(),b=R()*TAU,q=.5+.5*R();hair.set(k++,[x,y,z,R()],[cos(b)*l*.7,sin(b)*l*.7+.012,l,0],lin('#ffe9b0').multiplyScalar(.55*q),.00075)}hair.count(k);hair.done()}
+ {const R=rng(11);let k=0;for(let i=0;i<NH;i++){const r=pow(R(),1.7)*1.1+.03,a=R()*TAU,x=ip[0]+cos(a)*r*.75,y=ip[1]+sin(a)*r;const v=-y/LL,w=HW*prof(v);if(v<=0||v>=1||abs(x)>w*.97)continue;const z=leafP(x/w,v)[2],l=.020+.030*R(),b=R()*TAU,q=.5+.5*R();hair.set(k++,[x,y,z,R()],[cos(b)*l*.7,sin(b)*l*.7+.012,l,0],lin('#fff1cc').multiplyScalar(1.5*q),.00050)}hair.count(k);hair.done()}
  // dew beads
  const ND=70,dew=new Inst(new T.SphereGeometry(1,24,16),custom({gloss:1,col:'#ffffff',albedo:`vec3 albedo(vec3 b,vec2 q,vec3 P,vec3 n,inout float gloss,inout float emi){vec3 V=normalize(cameraPosition-P);float f=pow(1.-max(dot(n,V),0.),3.);vec3 r=refract(-V,n,.75);float s=pow(max(dot(r,uL),0.),6.);vec3 c=vec3(.05,.11,.02)*(.4+.8*max(dot(n,V),0.))+uKeyC*(s*1.6)*vec3(1.,.85,.35)+vec3(.5,.55,.35)*f*.5;c+=uKeyC*3.*pow(max(dot(reflect(-V,n),normalize(vec3(uL.x,uL.y,.6))),0.),90.);emi=1.;return c;}`}),ND);dew.m.userData.noShadow=true;scene.add(dew.m);
  const DW=[];{const R=rng(23);while(DW.length<ND){const r=.10+pow(R(),1.4)*1.1,a=R()*TAU,x=ip[0]+cos(a)*r*.7,y=ip[1]+sin(a)*r,v=-y/LL,w=HW*prof(v);if(v<.05||v>.97||abs(x)>w*.93)continue;DW.push([x,y,leafP(x/w,v)[2],(.004+.016*pow(R(),3))*(.7+r*.5),R()])}}
@@ -91,35 +93,36 @@ export default (eng,bkTex,tN)=>{const scene=new T.Scene(),t=veins(),{tV,tD}=vein
  return{b0:0,b1:3.8,N:b=>b<.9?28:b>1.85&&b<2.3?28:b>2.95&&b<3.3?28:b>3.55?28:18,scene,ov:false,draw(b,e,s,N){
   // --- state
   const open=b<2?0:spring(b-2,10.5,6.2),pre=-.05*sin(PI*ph(b,1.78,2))*(b<2?1:0),m=clamp(b<2?0:open,0,1.12);
-  const inh=b<2.05?0:b<3?E.ioS(ph(b,2.05,2.94))*1.12:lerp(1.12,.42,spring(b-3,7,4.2)),inf=b<2?0:.10+.9*inh*ph(b,2.02,2.3);
+  const inh=b<2.05?0:b<3?E.ioS(ph(b,2.05,2.94))*1.12:lerp(1.12,.30,spring(b-3,10.5,5)),inf=b<2?0:.10+.9*inh*ph(b,2.02,2.3);
   U.uM.value=m;U.uI.value=inf;uT.uCo.value=ss(1.98,2.35,b);
   // impact: dip, rebound, ring wave
-  const dip=-.055*exp(-3.6*b)*sin(min(b*26,PI/2)+max(b-.0604,0)*17)*(b<1.6?1:0);U.uIm.value.set(ip[0],ip[1],dip,7);U.uIw.value.set(-.020*exp(-3.2*b)*ph(b,0,.03),1.6,16,b*30);
+  const b_=max(b-.019,0),dip=-.055*exp(-3.6*b_)*sin(min(b_*26,PI/2)+max(b_-.0604,0)*17)*(b<1.6?1:0);U.uIm.value.set(ip[0],ip[1],dip,7);U.uIw.value.set(-.020*exp(-3.2*b_)*ph(b_,0,.03),1.6,16,b_*30);
   rig.position.set(...J);const sw=b<1?0:exp(-(b-1)*1.6)*sin((b-1)*7)*.05;rig.rotation.set(.015*sin(b*1.7)+sw*.5,(b<2?.10*sin(b*1.1+.4)*ph(b,.6,1.2)+sw:0)*(1-ph(b,2,2.2)),.014*sin(b*1.35)+sw*.3-(b<2?0:0));
   const yl=lerp(0,-.42,E.o5(ph(b,2,2.5)))-(b>3?.05*(1-exp(-(b-3)*5)):0);rig.position.y+=yl;
   B.rotation.y=PI*(1-(b<2?0:open))+pre*2;A.rotation.y=pre;B.position.z=-.012*(1-ph(b,2,2.05));B.visible=b>1.7;A.position.x=0;
   const mv=clamp(m,0,1.1),hA=MID(0),end=q=>[q*hA[0]*mv,hA[1]*mv,.10*mv];TR.set([.16*(1-mv),3.6,-.5*(1-mv)],[.05*(1-mv),2.1,-.1],[0,.9,.0],[0,-.005,.01]);BA.set([0,.02,.01],[-.02*mv,-.18*mv-.002,.03*mv],[-.14*mv,-.40*mv-.004,.08*mv],end(-1.02));BB.set([0,.02,.01],[.02*mv,-.18*mv-.002,.03*mv],[.14*mv,-.40*mv-.004,.08*mv],end(1.02));BA.visible=BB.visible=mv>.02;
   // light in the veins
   const go=b<1.2?.02+1.25*E.o2(ph(b,.0,1.05)):-1;U.uGo.value.set(go,1.25*(1-ph(b,.72,1.15)),lerp(9,3.2,ph(b,0,.6)),.12*(1-ph(b,.6,1.1)));
-  const r1=b>2?lerp(-.1,1.5,E.o2(ph(b,2.02,2.9))):-1,r2=b>3.12;U.uRo.value.set(r2?lerp(1.05,-.05,E.ioS(ph(b,3.12,3.42))):r1,r2?0:.55*(1-ph(b,2.7,3.05)),4.5,.10);U.uCor.value.set(1,b<2?-.1:lerp(-.05,1.45,E.o2(ph(b,2.02,2.75))),0,0);
+  const r1=b>2?lerp(-.1,1.5,E.o2(ph(b,2.02,2.9))):-1,r2=b>3.12;U.uRo.value.set(r2?lerp(1.05,-.05,E.ioS(ph(b,3.12,3.42))):r1,r2?0:.55*(1-ph(b,2.7,3.05)),4.5,.10);U.uCor.value.set(1,b<2?-.1:lerp(-.05,.98,E.o2(ph(b,2.02,2.85))),0,0);
   uT.uGl.value=.35*exp(-max(b-2,0)*4)*(b>2?1:0)+.45*exp(-pow((b-3.36)/.09,2));
   U.uBr.value=lerp(1,1.05,m)*(1+.25*(b>2?exp(-(b-2)*5):0))*(b>3?lerp(1,.62,ph(b,3,3.5)):1);
   // --- camera
   const p=E.ioS(pow(ph(b,0,1),.82))*.55+.45*E.o3(ph(b,0.02,1)),I=[J[0]+ip[0],J[1]+ip[1],J[2]+ip[2]];
   let tg,ps,fov=30,ap=0,fd,sx=0,up=[0,1,0];
-  if(b<1){const d=exp(lerp(log(.52),log(7.4),p)),el=lerp(.235,PI/2,pow(p,1.15)),az=lerp(-.36,0,ss(0,.8,p));tg=v3([I[0]-.055,I[1]+.12,I[2]+.035],[0,-.12,0],pow(p,1.6));ps=[tg[0]+d*cos(el)*sin(az),tg[1]-d*cos(el)*cos(az),tg[2]+d*sin(el)];fov=lerp(34,30,p);up=[0,sin(el),cos(el)];fd=hypot(ps[0]-I[0],ps[1]-I[1],ps[2]-I[2]);ap=lerp(.0085,.05,pow(p,1.5))}
-  else{const z=key(b,[[1,7.4],[1.8,7.18],[2.26,8.7,E.o4],[2.95,8.35,E.ioS],[3.12,8.72,E.o3],[3.45,8.6]]);tg=[.06*sin((b-1)*.9),-.12+.04*(b-1),0];ps=[tg[0]*-2.2,tg[1]+.12*(b-1)-.05,z];ap=.05;fd=z}
+  if(b<1){const d=exp(lerp(log(.52),log(7.4),p)),el=lerp(.235,PI/2,pow(p,1.15)),az=lerp(-.36,0,ss(0,.8,p));tg=v3([I[0]-.055,I[1]+.12,I[2]+.035],[0,-.12,0],pow(p,1.6));ps=[tg[0]+d*cos(el)*sin(az),tg[1]-d*cos(el)*cos(az),tg[2]+d*sin(el)];fov=lerp(34,30,p);up=[0,sin(el),cos(el)];fd=hypot(ps[0]-I[0],ps[1]-I[1],ps[2]-I[2]);ap=lerp(.0042,.05,pow(p,1.3))}
+  else{const z=key(b,[[1,7.4],[1.8,7.18],[2.26,8.7,E.o4],[2.95,8.35,E.ioS],[3.12,8.72,E.o3],[3.45,8.6]]);const az=b<2?0:-.20*ss(2.0,2.4,b)+.42*E.ioS(ph(b,2.25,3.0))-.22*E.o3(ph(b,3.0,3.5));sx=lerp(.193,-.103,E.o4(ph(b,2,2.26)))*(1-ss(3.45,3.72,b));tg=[.06*sin((b-1)*.9),-.12+.04*(b-1),0];ps=[tg[0]*-2.2+z*sin(az),tg[1]+.12*(b-1)-.05,z*cos(az)];ap=.05;fd=z}
   // drop: touches at 0, sinks into the leaf; reborn at the fork, runs down the right lobe, falls
-  D.m.scale.setScalar(1);D.m.visible=false;const rd=.050;
-  if(b<.16){const k=E.o3(ph(b,0,.13)),q=1-ph(b,.05,.16);D.set(I[0],I[1],I[2]+rd*lerp(.985,.2,k)+dip,rd,0);D.m.scale.set(rd*(1+.75*k)*q,rd*(1+.75*k)*q,rd*lerp(1,.18,k)*q+1e-5)}
+  D.m.scale.setScalar(1);D.m.visible=false;hd.visible=false;const rd=.050;
+  if(b<.17){const k=E.o3(ph(b,.019,.14)),q=1-ph(b,.06,.17);hd.visible=true;hd.position.set(I[0],I[1],I[2]+rd*lerp(.985,.2,k)+dip);hd.scale.set(rd*(1+.75*k)*q,rd*(1+.75*k)*q,rd*lerp(1,.18,k)*q+1e-5)}
   const T0=3.42,T1=3.66;let dp=null;if(b>3.40){const w=pow(ph(b,T0,T1),1.9);let q=lobeAt(1,.0,min(w,1));q=[q[0]+J[0],q[1]+J[1]+yl,q[2]+J[2]+.045];const f=max(b-T1,0),tp=q;const y=tp[1]-1.2*f-26*f*f;dp=[tp[0],y,tp[2]];const rr=.062*E.o3(ph(b,3.40,3.47));D.set(dp[0],dp[1],dp[2],rr,clamp(.25+w*.5+f*4,0,.9)*ph(b,3.44,3.5),[0,-1,0])}
   if(b>3.45&&dp){const k=E.ioS(ph(b,3.45,3.72)),c=[dp[0],dp[1]-.0,dp[2]+3.0];tg=v3(tg,[dp[0],dp[1]+.22*(1-ph(b,3.66,3.8)),dp[2]],k);ps=v3(ps,c,k);ap=lerp(.05,.04,k);fd=lerp(fd,ps[2]-dp[2],k)}
+  if(b<1)sx=.193*E.ioS(ph(b,.55,1)); // the leaf makes room for its word
   e.look(ps,tg,fov,{ap,fd,up,roll:0,sx});
   // --- words
-  const zW=-1.0;{const cz=7.3,P1=atPx(1030,760,zW,cz),P2=atPx(238,640,zW,8.6),k=slam(b-1,.15,.05),k2=b<2?0:spring(b-2,11,6.5),em1=790*P1[3],em2=350*P2[3],out=E.i3(ph(b,3.02,3.42)),bl=b>3?1-exp(-(b-3)*7):0;
-   const z=lerp(-34,zW,k);wl.put(lerp(P1[0],P2[0],k2)-bl*.25-out*3,lerp(P1[1],P2[1],k2)+out*.4,z-out*2,b<.84?0:lerp(em1,em2,k2),-.10*bl-out*.5,0);
+  const zW=-1.0;{const cz=7.3,P1=atPx(318,812,zW,cz),P2=atPx(222+198,650,zW,8.5),k=slam(b-1,.15,.05),k2=b<2?0:spring(b-2,11,6.5),em1=800*P1[3],em2=300*P2[3],out=E.i3(ph(b,3.02,3.42)),bl=b>3?1-exp(-(b-3)*7):0;
+   const z=lerp(-34,zW,k);wl.put(P1[0],P1[1],z,b<.84?0:em1,0,0);if(b>=2){const o=wl.g.position.clone(),q=stick(e,wl,222-bl*26-out*900,660-out*60,9.5,300,-.09*bl-out*.5);const kk=E.o4(ph(b,2,2.28)),ks=E.o4(ph(b,2,2.17));wl.g.position.set(lerp(o.x,q[0],kk),lerp(o.y,q[1],kk),lerp(o.z,q[2],min(kk,1)));wl.g.scale.setScalar(lerp(em1,q[3],ks))}
    const sm=wl.mark(1,'s'),h=sm.userData.home,l=bounce(b-1.07,.17);sm.position.set(h.x+(1-min(l,1))*.10,h.y+(1-l)*1.1,h.z);sm.rotation.z=(1-l)*1.6+.10*exp(-max(b-1.07,0)*5)*sin((b-1.07)*24);sm.visible=b>.90;
-   const Q=atPx(1540,640,zW,8.6),j=slam(b-2,.13,.05),em=340*Q[3];wp.put(Q[0]+(1-j)*9+bl*.25+out*3.4,Q[1]+out*.3,zW-out*2,b<1.86?0:em,.08*bl+out*.45,0);
+   const Q=atPx(1500+198,650,zW,8.5),j=slam(b-2,.13,.05),em=300*Q[3];if(b<1.86)wp.g.visible=false;else stick(e,wp,1500+(1-j)*1500+bl*22+out*1100,660-out*50,9.5,300,.07*bl+out*.45);
    const ld=(i,g,t0,T1,dx,rr)=>{const o=wp.mark(i,g);if(!o)return;const h=o.userData.home,l=bounce(b-t0,T1);o.position.set(h.x+(1-min(l,1))*dx,h.y+(1-l)*1.0,h.z);o.rotation.z=(1-l)*rr;o.visible=b>t0-T1};ld(2,'m',2.05,.12,-.1,-.8);ld(2,'o',2.12,.14,.25,2.4);ld(3,'t',2.17,.13,.12,0);
    // through the blade
    const S=wl.g.scale.x,wx=wl.g.position.x,wy=wl.g.position.y,hh=320/300*S,ww=512/300*S;U.uWa.value=b>.86&&b<2.6?1:0;U.uWz.value=wl.g.position.z+.1;U.uWo.value.set(wx-ww/2,wy-(320-268)/300*S,1/ww,1/hh)}
@@ -134,6 +137,6 @@ export default (eng,bkTex,tN)=>{const scene=new T.Scene(),t=veins(),{tV,tD}=vein
   // --- light
   const lt=ss(.05,.85,b);const dir=v3([.10,1,-.40],[.34,.50,-1],lt),L=hypot(...dir);bk.u.uS.value.set(dir[0]/L,dir[1]/L,dir[2]/L);
   const dk=ph(b,3.45,3.72);bk.u.uG.value=lerp(lerp(.95,.55,lt),0,dk);bk.u.uK.value=lerp(lerp(.5,1.0,lt),.05,dk);bk.u.uBase.value.set(.0012,.0032,.0022);
-  Object.assign(e.light,{dir,soft:.05,key:lerp(lerp(6.2,3.0,lt),1.9,dk),sky:0,amb:lerp(.34,.30,lt),keyC:'#ffe2a6',skyC:'#a9d8c4',bg:'#020604',F:{x:0,y:0,z:0,r:4,d:14}});
-  Object.assign(e.post,{bloom:.55,th:.80,vg:.30,gr:.024,ray:lerp(.55,.30,lt)*(1-dk),rth:.55,rl:.85});const sp=e.proj(ps[0]+dir[0]*50,ps[1]+dir[1]*50,ps[2]+dir[2]*50);e.post.rx=clamp(sp[0],-600,2500);e.post.ry=clamp(sp[1],-900,1900);
+  Object.assign(e.light,{dir,soft:.05,key:lerp(lerp(3.0,3.0,lt),1.9,dk),sky:0,amb:lerp(.34,.30,lt),keyC:'#ffe2a6',skyC:'#a9d8c4',bg:'#020604',F:{x:0,y:0,z:0,r:4,d:14}});
+  Object.assign(e.post,{bloom:lerp(lerp(.16,.50,ss(.02,.12,b)),.24,ss(1.9,2.1,b)),th:lerp(.92,1.05,ss(1.9,2.1,b)),vg:.30,gr:.024,ray:lerp(lerp(.50,.28,lt),.14,ss(1.9,2.1,b))*(1-dk),rth:.55,rl:.85});const sp=e.proj(ps[0]+dir[0]*50,ps[1]+dir[1]*50,ps[2]+dir[2]*50);e.post.rx=clamp(sp[0],-600,2500);e.post.ry=clamp(sp[1],-900,1900);
   return true}}};

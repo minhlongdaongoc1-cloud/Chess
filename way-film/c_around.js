@@ -3,7 +3,7 @@ import {T,C,E,lin,mixc,clamp,lerp,mesh} from './engine.js';
 import {rng} from './kit.js';
 import {cm,ss,N0} from './c_lib.js';
 import {Forest,atlas,MIST} from './c_trees.js';
-import {le,co,FEA,GRN,wid} from './c_bird.js';
+import {le,co,FEA,GRN,wid,glade} from './c_bird.js';
 const {sin,cos,PI,abs,max,min,floor,hypot,sqrt,exp,pow,atan2}=Math;
 const C0=[8.5,4.2],A0=-.452;                                   // where the camera hangs and where it looks (plan of the right wing)
 // inside the outline of the wing (with a margin)?
@@ -12,7 +12,7 @@ export function around(eng){const F=new Forest(8200,atlas(eng.R),{cut:700,near:1
  const pick=(t,v)=>{const x=clamp(t*4.6+(R()-.5)*1.4,0,4.99),i=floor(x);return mixc(GRN[i],GRN[i+1],x-i).multiplyScalar(v*(.72+.5*R()))};
  // spacing grows with the distance; rings of jittered points
  let d=3.2,ring=0;while(d<128&&L.length<8100){const far=ss(26,120,d),sp=lerp(.86,3.0,pow(far,.9)),n=Math.ceil(d*2.25/sp),o=ring++*.618%1;for(let i=0;i<n;i++){const a=A0+((i+o)/n-.5)*2.25+(R()-.5)*.5*sp/d,q=d+(R()-.5)*.8*sp,x=C0[0]+cos(a)*q,z=C0[1]+sin(a)*q;if(onWing(x,z,.10))continue;
-   const n0=N.at(x*.021,z*.021),n1=N.at(x*.061+.4,z*.061);let em=R()<(.028+.05*n0)*(1+far),s=sp*(.62+.34*R()*R()+.22*n1)*(em?1.75:1);const near=onWing(x,z,1.6);if(near)s*=.72;const k=R();
+   const n0=N.at(x*.021,z*.021),n1=N.at(x*.061+.4,z*.061);let em=R()<(.028+.05*n0)*(1+far),s=sp*(.62+.34*R()*R()+.22*n1)*(em?1.75:1);const near=onWing(x,z,1.6),gl=glade(x,z,1);if(near)s*=.72;if(gl){s=min(s,.34);em=false}const k=R();
    L.push([x,z,F.add(s,R()*6.283,em?(k<.6?3:k<.85?4:2):k<.36?1:k<.64?0:k<.74?2:k<.80?4:k<.87?5:k<.95?6:7,R()<.007?mixc('#D9481F','#F7A034',R()):pick(.06+.74*n0+.14*n1,em?.92:1),.9+.35*R()),em?.1:-.12])}d+=sp*.80}
  F.build();const g=new T.Group();g.add(F.g);
  const nr=44,na=54,pos=new Float32Array((nr+1)*(na+1)*3),nor=new Float32Array(pos.length),q=[],ix=[];for(let i=0;i<=nr;i++)for(let j=0;j<=na;j++){const d=2.2*pow(140/2.2,i/nr),a=A0+(j/na-.5)*2.5;q.push([C0[0]+cos(a)*d,C0[1]+sin(a)*d]);if(i<nr&&j<na){const p=i*(na+1)+j;ix.push(p,p+na+1,p+1,p+1,p+na+1,p+na+2)}}
