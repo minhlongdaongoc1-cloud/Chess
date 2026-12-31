@@ -1,0 +1,5 @@
+node_modules/
+film/assets/gen/
+out/
+__pycache__/
+*.npy
