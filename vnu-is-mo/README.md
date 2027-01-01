@@ -9,6 +9,21 @@ Toàn bộ hình ảnh được vẽ bằng mã (Three.js, WebGL2, Canvas 2D). K
 
 Một vòng tròn không khép lại. Con ngươi mở ra bầu trời, mặt trống trường hóa trống đồng, quả địa cầu lặn xuống thành mặt trăng, chữ **Ở** trong "MỞ" là cánh cửa dẫn từ thế giới này sang thế giới khác. Mỗi lần chuyển cảnh, vòng tròn cũ trở thành cánh cửa của cảnh sau.
 
+## Nhân vật
+
+Cô sinh viên là một mô hình 3D viết bằng mã trong `film/src/g3/`, tô bóng kiểu anime, dùng chung cho mọi cảnh có cô nên lúc nào cũng là cùng một người. Riêng cận cảnh con mắt mở đầu (`scenes/eye.js`) được vẽ 2D theo đúng khuôn mắt của mô hình.
+
+| Tệp | Việc |
+|---|---|
+| `face.js`, `head.js` | Khuôn mặt (mắt, mày, miệng, má) được mã vẽ riêng cho từng khung hình rồi áp lên đầu 3D |
+| `hair.js`, `body.js` | Tóc, nơ vàng, thân người, áo dài, giày, dùi trống |
+| `actor.js`, `props.js` | Ghép các phần thành cô bé; trống trường |
+| `rig.js`, `moves.js`, `shore.js`, `cameo.js` | Khung xương và động tác: chạy, bật nhảy, đánh trống, đón trăng, quay lại cười, vẫy tay |
+| `sim.js` | Mô phỏng vải và tóc: tà áo, ống quần, tóc, dải nơ tự bay theo chuyển động |
+| `toon.js` | Tô bóng hai mảng màu, nét mực viền, và chế độ trang in cho cảnh manga |
+
+Muốn đổi dáng: sửa các tư thế trong `moves.js` (chạy, nhảy) hoặc `shore.js` (hồ trăng, nụ cười). Mỗi dòng là một tư thế, góc khớp tính bằng độ.
+
 ## Phim theo nhịp nhạc
 
 160 nhịp/phút, 30 ô nhịp, mỗi ô 1,5 giây. Mọi điểm cắt đều rơi đúng phách.
@@ -38,7 +53,7 @@ python3 tools/gen_noise.py film/assets/gen/noise96.bin   # nhiễu 3D cho mây
 export NODE_PATH=$(npm root -g)                          # nơi cài Playwright
 
 node tools/still.mjs xem.jpg 13.4 26.4 38.3 c=3 w=640    # xem thử vài thời điểm
-node tools/render.mjs from=0 to=45 workers=4             # 2.700 khung, khoảng 30 phút với 4 nhân
+node tools/render.mjs from=0 to=45 workers=4             # 2.700 khung, khoảng một giờ với 4 nhân
 bash tools/encode.sh                                     # ghép hình với nhạc: bản nhẹ, khoảng 50 MB
 bash tools/encode.sh out/ban_goc.mp4 19                  # bản chất lượng cao, giữ hạt phim, để đăng tải
 ```

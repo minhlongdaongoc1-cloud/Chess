@@ -1,0 +1,63 @@
+// The girl on the pier. One light drifts down into her palm, she lifts it to the moon, all the others follow; then she turns round with the dawn.
+// Her own space: feet at the origin, she looks along +z (away from us), her left is +x (screen left).
+import { T, clamp, lerp, inv, E, smooth, smoother, fbm1, keys, spring, hit } from '../core.js'; import { THREE, copy } from '../gl.js'; import { cam3 } from '../world.js';
+import { Stage, jitter } from './toon.js'; import { Girl } from './actor.js'; import * as FA from './face.js'; import { D, act as b, at, bones, plant, poseTrack } from './rig.js';
+export const CATCH = T(19), LIFT = T(19, 3) + .1, UP = T(20), DAWN = T(21), LOOK = T(21, 4), OPENS = LOOK - .21, FACING = 163; // FACING: how far she turns to meet the lens
+// standing easy, weight on the right leg / on the left leg
+const easy = b([-.032, 0, 0], .004, [4, 1, -4.5], [-3, -4, 7], [-1, -5, -1.5], [-2, -9, -2.5], [5, 12, 10, 18, 0, 4, -8], [1, -3], [-2, 11, 12, 15, 0, 3, -8], [-1, -5]), other = b([.026, 0, .004], .004, [-4, 1, 4], [3, -4, -6], [2, -6, 1], [3, -11, 2], [2, 13, 10, 17, 0, 4, -8], [0, -4], [2, 12, 12, 18, 0, 3, -8], [1, -3]);
+// she notices it, turns and offers a palm, takes its weight, looks at it: her face comes round into profile against the moon
+const see = b([.022, 0, .002], .006, [5, 1, 3.5], [11, -5, -5], [19, -8, -2], [29, -11, -4], [16, 18, 2, 34, 0, 8, -50], [3, 2], [-3, 13, 12, 18, 0, 3, -8], [1, -5]), offer = b([.018, 0, .012], .008, [12, 1, 3], [17, -3, -4], [19, -1, -3], [26, 0, -6], [36, 24, -12, 66, 0, 22, -86], [7, 8], [-8, 15, 12, 20, 0, 3, -8], [0, -6]),
+  take = b([.016, 0, .010], .022, [13, 2, 3], [17, 1, -4], [18, 6, -3], [25, 12, -8], [30, 22, -12, 62, 0, 20, -86], [3, 8], [-7, 14, 12, 22, 0, 3, -8], [0, -6]), hold = b([.010, 0, .008], .012, [12, 1, 2], [16, -1, -3], [17, 5, -2], [24, 9, -8], [39, 18, -10, 78, 0, 16, -86], [5, 9], [-6, 13, 12, 22, 0, 3, -8], [0, -5]);
+// gathers, and sends it up: one long line from the low hand to the high one
+const dip = b([.004, 0, -.006], .050, [10, 6, 1], [12, 9, -3], [11, 7, -1], [15, 10, -5], [28, 18, -10, 92, 0, 14, -86], [0, 10], [-14, 18, 10, 32, 0, 4, -8], [-2, -9]), pass = b([.010, 0, .016], .006, [0, -2, 0], [0, -7, 4], [9, -8, 2], [12, -12, 1], [92, 30, -4, 58, 0, 28, -84], [13, 9], [-18, 30, 8, 24, 0, 8, -8], [-1, -10]),
+  high = b([.026, 0, .044], 0, [-6, -5, 4], [-11, -13, 10], [7, -14, 4], [9, -16, 5], [146, 30, 0, 22, 0, 34, -66], [24, 6], [-24, 42, 6, 20, 0, 14, -8], [0, -12]), high2 = b([.028, 0, .050], 0, [-7, -6, 5], [-12, -16, 12], [6, -16, 4], [8, -18, 6], [152, 31, 0, 13, 0, 30, -60], [28, 7], [-28, 48, 6, 15, 0, 18, -8], [1, -14]),
+  pull = b([.012, 0, .014], .030, [-1, 0, 3], [-4, -5, 6], [7, -12, 2], [8, -14, 3], [128, 28, 0, 58, 0, 14, -70], [12, 2], [-12, 30, 8, 34, 0, 8, -8], [-2, -5]), fling = b([.032, 0, .060], 0, [-8, -8, 5], [-14, -19, 12], [6, -17, 4], [8, -19, 6], [160, 28, 0, 4, 0, 42, -56], [32, 7], [-34, 56, 6, 9, 0, 22, -8], [2, -16]);
+// unwinding: the arm comes down outside as she spins, the far one follows through
+const swing = b([0, 0, 0], .018, [0, 2, 3], [0, -4, -7], [0, -1, -4], [0, 5, -5], [88, 54, 2, 26, 0, 12, -40], [9, 6], [22, 36, 12, 32, 0, 10, -8], [1, 6]), land = b([0, 0, 0], .012, [0, 1, 2], [0, 0, -4], [0, 3, 1], [0, 8, 4], [14, 22, 12, 40, 0, 6, -12], [2, 0], [30, 16, 20, 46, 0, 4, -8], [1, 5]), calm = b([0, 0, 0], .008, [0, 1, 1.5], [0, -4, -2], [0, -2, 2.5], [0, 1, 5], [10, 15, 14, 30, 0, 4, -8], [3, 0], [16, 13, 16, 32, 0, 4, -8], [2, 2]);
+const BODY = poseTrack([[T(17) - .8, easy], [T(17) + 1.15, easy], [T(18) + .28, other], [T(18, 2) + .30, other], [T(18, 3) + .22, see], [CATCH - .10, offer], [CATCH + .11, take], [CATCH + .42, hold], [LIFT - .22, hold], [LIFT + .03, dip], [LIFT + .30, pass], [UP + .03, high2], [UP + .24, high], [DAWN - .46, high2], [DAWN - .16, pull], [DAWN + .01, fling], [DAWN + .13, high2], [DAWN + .42, swing], [DAWN + .80, land], [LOOK + .12, calm], [T(22) + .4, calm]]);
+// world yaw of hips, ribs and eyes: the look leads, the hips follow
+const S0 = DAWN + .07, hipsY = t => (FACING - 26) * smoother(clamp((t - S0 - .09) / .70)), ribsY = t => (FACING - 13) * smoother(clamp((t - S0 - .04) / .68)), eyesY = t => { const u = clamp((t - S0) / .66), o = FACING * smoother(u); return o + 7 * Math.sin(Math.PI * clamp((t - S0 - .52) / .42)) ** 2; };
+const LF = { x: .088, z: .006, yaw: 11 }, RF = { x: -.084, z: -.012, yaw: -9 };
+const heel = t => keys(t, [[LIFT + .05, 0], [UP, 27, E.inOutCubic], [UP + .22, 22, E.inOutSine], [DAWN - .46, 26, E.inOutSine], [DAWN - .16, 7, E.inOutSine], [DAWN + .01, 34, E.inCubic], [DAWN + .2, 20, E.outCubic], [DAWN + .5, 9, E.inOutSine], [DAWN + .8, 0, E.inOutSine]]);
+export function pose(t) {
+  const P = BODY(t); for (const k in P) if (Array.isArray(P[k])) P[k] = P[k].slice(); const a = hipsY(t), u = a / (FACING - 26), c = Math.cos(a * D), s = Math.sin(a * D), h = heel(t), k = Math.sin(Math.PI * clamp(u)), br = Math.sin(t * 2.05 + .6);
+  // breath and the small drift of a body that is never quite still
+  P.spine[1] -= .7 * br; P.clL[0] += .5 * br; P.clR[0] += .5 * br; P.root[0] += .004 * fbm1(t * .7 + 3); P.pel[2] += .5 * fbm1(t * .6 + 9); P.head[2] += 1.1 * fbm1(t * .8 + 21); P.head[1] += .9 * fbm1(t * .9 + 40);
+  // she pivots on the left foot while the right one steps round it
+  const dx = RF.x - LF.x, dz = RF.z - LF.z, F = { L: { x: LF.x, z: LF.z, yaw: LF.yaw + a, h: h + 12 * k }, R: { x: LF.x + dx * c + dz * s, z: LF.z - dx * s + dz * c, yaw: RF.yaw + a + 10 * k, h: h * .9 + 20 * k, y: .05 * k } };
+  const rx = P.root[0] - LF.x, rz = P.root[2] - LF.z; P.root = [LF.x + rx * c + rz * s, 0, LF.z - rx * s + rz * c]; P.pel[0] += a; P.spine[0] += ribsY(t) - a; const g = eyesY(t) - ribsY(t); P.neck[0] += g * .42; P.head[0] += g * .58;
+  plant(P, F, P.look); P.handL = t < T(18, 3) - .05 ? 'rest' : t < DAWN + .30 ? 'open' : 'rest'; P.handR = t > LIFT + .15 && t < DAWN + .45 ? 'reach' : 'rest'; return P;
+}
+// air: a lake breeze toward screen left, a slow whirl while the lights rise, one gust out of the sunrise
+export function wind(t) { const k = smooth(inv(UP - .2, UP + .9, t)) * (1 - smooth(inv(DAWN, DAWN + .25, t))), g = t > DAWN ? Math.exp(-(((t - DAWN - .05) / .15) ** 2)) : 0, f = .9 + .5 * fbm1(t * .8 + 5), q = t * 7.2, c = smooth(inv(DAWN + .42, DAWN + .72, t)), w = 1 + .32 * Math.sin(t * 9.5) + .25 * Math.sin(t * 5.3 + 1); return [1.35 * f + 1.5 * k + 1.0 * k * Math.cos(q) + 5.2 * c * w, .12 + .3 * fbm1(t * 1.1) + .9 * k + .5 * g + 1.1 * c * w, -.35 - .5 * k + 1.0 * k * Math.sin(q) - 4.2 * g + 1.5 * c]; }
+const PALM = [-.030, -.072, .004];
+export const palm = B => at(B.haL, PALM);
+// where the one light is: it swings down like a leaf, then rides above her hand
+export function light(t) { const B = bones(pose(Math.max(t, CATCH))), p = palm(B), q = [p[0], p[1] + .038 + .006 * Math.sin(t * 5) + .075 * smooth(inv(LIFT + .12, UP, t)), p[2]]; if (t >= CATCH) return q; const u = clamp((CATCH - t) / 1.55); return [q[0] + .46 * u ** .9 + .13 * Math.sin(u * 10.5) * u ** .6, q[1] + 1.62 * u ** 1.2, q[2] + .35 * u]; }
+// ---- colours: backlit by the moon, then by the sun ----------------------------------
+const row = (o, lit, shd, deep, line, thr, rim, spec = 0) => o.split(' ').reduce((m, k) => (m[k] = [lit, shd, deep, line, thr, rim, spec], m), {});
+export const NIGHT = { ...row('skin', '#d5cdf0', '#8a80b8', '#5f5896', '#1b1a48', .50, .9), ...row('face', '#d5cdf0', '#968bc2', '#6a62a2', '#1b1a48', .46, .8), ...row('hair', '#1b2a60', '#0c1538', '#070d26', '#050a1e', .60, 1, 1), ...row('hairIn', '#121c46', '#0a1130', '#060a20', '#050a1e', .6, .4, 1), ...row('cloth cuff', '#dbe6ff', '#7488cb', '#4a5ca6', '#101c4a', .55, 1), ...row('lining', '#b9c8f4', '#6274ba', '#42539a', '#101c4a', .55, .4), ...row('pant', '#cbd8fb', '#6a7cc0', '#43549c', '#101c4a', .55, .8), ...row('bow', '#ffc768', '#b97a3c', '#7d4a2c', '#331a1c', .50, .9), ...row('trim', '#ffc768', '#b97a3c', '#7d4a2c', '#331a1c', .5, .4), ...row('gold badge', '#ffc768', '#b97a3c', '#7d4a2c', '#331a1c', .5, .6, 2), ...row('shoe sole', '#cbd8fb', '#6a7cc0', '#43549c', '#101c4a', .5, .7) };
+export const MORN = { ...row('skin', '#ffe4cc', '#eda79c', '#c97c88', '#7c3144', .50, .9), ...row('face', '#ffe9d6', '#f6b8a6', '#d98a8c', '#8a3644', .44, .7), ...row('hair', '#332f6a', '#1a1744', '#110e30', '#0c0a22', .58, 1, 1), ...row('hairIn', '#231f50', '#141134', '#0c0a22', '#0c0a22', .6, .4, 1), ...row('cloth cuff', '#fff8ec', '#d3aed0', '#9f7cb8', '#4a2f70', .53, 1), ...row('lining', '#ffe6dc', '#c39cc6', '#9574b2', '#4a2f70', .54, .4), ...row('pant', '#fff1e6', '#c8a2ca', '#9674b4', '#4a2f70', .53, .8), ...row('bow', '#ffc24a', '#e48a2a', '#b4601f', '#6b2f12', .50, .9), ...row('trim', '#ffb944', '#dd8226', '#b4601f', '#6b2f12', .5, .4), ...row('gold badge', '#ffc24a', '#e08a26', '#a5581a', '#5a2a10', .5, .6, 2), ...row('shoe sole', '#fff1e6', '#c8a2ca', '#9674b4', '#4a2f70', .5, .7) };
+const mul = (h, k) => '#' + [1, 3, 5].map((i, j) => Math.round(clamp(parseInt(h.slice(i, i + 2), 16) * k[j], 0, 255)).toString(16).padStart(2, '0')).join('');
+const shift = (K, k) => Object.fromEntries(Object.entries(K).map(([n, v]) => [n, Array.isArray(v) ? v.map(h => mul(h, k)) : mul(v, k)]));
+export const NTINT = shift(FA.TINT, [.70, .74, .98]), MTINT = { ...FA.TINT, line: '#b4505a', blush: '#ff7480' };
+// ---- acting with the face: wonder, then a smile with closed eyes, then the eyes open on the beat
+export function face(t) {
+  const o = clamp(spring(t - OPENS, 5.0, .62), 0, 1.06), k = smooth(inv(DAWN + .10, DAWN + .34, t)), back = t >= OPENS, near = smooth(inv(CATCH - .5, CATCH, t)), bl = keys(t, [[CATCH + .34, 1], [CATCH + .40, .12], [CATCH + .46, .12], [CATCH + .56, 1]]), joy = smooth(inv(LOOK - .06, LOOK + .06, t));
+  return { open: back ? o : lerp(.92 * bl, 0, k), joy: back ? .30 * (1 - clamp(o * 2)) : .32 * k, smile: lerp(.45 + .35 * near, 1, k), mouth: back ? lerp(.10, .22, clamp(o)) + .22 * joy : .10 * k, brow: lerp(.25, .5, k) + (back ? .30 * clamp(o) + .15 * joy : 0), browIn: .1, gx: t < DAWN ? .2 * near : .12 * clamp(o), gy: t < DAWN ? lerp(.25, -.35, near) * (1 - smooth(inv(LIFT, UP, t))) + .35 * smooth(inv(LIFT, UP, t)) : 0, blush: lerp(.5, 1, k), shine: back ? 1 + .35 * hit(t, LOOK, .16) : 1, iris: back ? lerp(1.10, 1, smooth(inv(OPENS, OPENS + .25, t))) : 1 };
+}
+let S, A;
+export async function make() { if (S) return; const G3 = new Stage(); A = new Girl(G3, { handL: ['rest', 'open'], handR: ['rest', 'reach'] }); A.bake(T(17) - .1, T(22) + .16, pose, { hair: 1.05, air: 1.0, front: .5, sim: { pre: 1.1, wind } }); S = G3; }
+export const stage = () => S, girl = () => A, headAt = t => at(bones(pose(t)).hd, [0, .115, .03]);
+// where she stands on the pier, and the film's camera seen from there
+export const HX = 1.119, HZ = 4.2, DECK = .35;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+export const toHer = p => V(HX - p.x, p.y - DECK, -HZ - p.z), toWorld = p => V(HX - p[0], p[1] + DECK, -HZ - p[2]), turn = d => V(-d.x, d.y, -d.z);
+export const local = c => ({ ...c, pos: toHer(c.pos), x: turn(c.x), y: turn(c.y), z: turn(c.z) });
+// draw her over the picture. cam(t) is the film's camera; L, rim, lamp as functions of time
+export function figure(t, target, { cam, pal = NIGHT, rim = '#e4ecff', hi, hi2, L, n = 3, open = .5 / 60, lamp = 0, off = [0, 0], tint, N = 1024, tag = 'shore', grade = [1.0, .1, .35], gradeC = [.72, .78, 1], over = .36, lens = null, rimK = 1, rimA = .6, lw = 1, focus = null }) {
+  const U = S.U, c0 = cam(t), d = Math.max(.6, local(c0).pos.distanceTo(V(0, 1.35, 0))); S.palette(pal, { rim, hi, hi2 }); U.lwRef.value = d; U.lw.value = 3.9 / Math.sqrt(d) * lw; U.rimW.value = 5.2 / Math.sqrt(d); U.rimK.value = rimK; U.rimA.value = rimA; U.ink.value = 0; U.gradeC.value.set(...gradeC); U.grade.value.set(...grade, 0);
+  const tx = FA.paint(N, face(t), tint, tag); U.tF.value = tx.face; S.over.uniforms.tO.value = tx.over; S.over.uniforms.ov.value = over;
+  S.begin(); for (let i = 0; i < n; i++) { const q = t + ((i + .5) / n - .5) * open, c = local(cam(q)), k = cam3(c); k.near = .05; k.far = 40; k.updateProjectionMatrix(); const mag = lens?.(k, q) || 1; U.lw.value = 3.9 / Math.sqrt(d) * lw * mag; U.rimW.value = 5.2 / Math.sqrt(d) * mag; U.L.value.copy(L(c, q)).normalize(); if (lamp > 0) U.lamp.value.set(...light(q), lamp); else U.lamp.value.w = 0; A.set(q); const j = jitter(i, n); S.shot(k, focus ? focus(q) : A.focus(1.35), { jit: [j[0] + off[0], j[1] - off[1]], shadow: i === 0 }); S.expose(1 / n); }
+  U.lamp.value.w = U.rimA.value = 0; copy(S.end().texture, target, { alpha: true });
+}

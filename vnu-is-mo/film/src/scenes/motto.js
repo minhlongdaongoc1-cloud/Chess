@@ -1,8 +1,8 @@
 // S11 (bars 27-28): stop-time. Seven strokes of the band, seven posters: Học · tập · và sáng · tạo · cùng · thế · giới. Then one point of light.
-import { T, W, H, BEAT, TAU, clamp, lerp, inv, E, seg, spring, hit, smooth, rng, hash, noise1, rgba, shake, mod } from '../core.js';
-import { G, layer, blit, clear } from '../gl.js'; import { lin, rad, curvePath, polyPath, ink, clip, star4, focusLines, speedLines, halftone } from '../draw.js'; import { gear } from '../manga.js'; import { lac } from '../lac.js'; import * as Q from '../heroine.js'; import * as Ty from '../type.js';
+import { T, W, H, BEAT, TAU, clamp, lerp, inv, E, hit, smooth, hash, rgba, shake, mod } from '../core.js';
+import { layer, blit } from '../gl.js'; import { rad, polyPath, clip, star4, focusLines, speedLines, halftone } from '../draw.js'; import { gear } from '../manga.js'; import { lac } from '../lac.js'; import { sprint } from '../g3/cameo.js'; import * as Ty from '../type.js';
 const T0 = T(27), NAVY = '#0d2152', INK = '#0b1430', GOLD = '#F8B040', CREAM = '#FFF6E2', RED = '#E5402C', TEAL = '#13917f', BLUE = '#1c55d6', SKY = '#5cb8ff'; export const SHUT = T(28, 4), GOOD = T(29);
-const WORDS = ['HỌC', 'TẬP', 'SÁNG', 'TẠO', 'CÙNG', 'THẾ', 'GIỚI'], LINE = ['Học', 'tập', 'và', 'sáng', 'tạo', 'cùng', 'thế', 'giới'], AT = [0, 1, 1.75, 2, 3, 4, 5, 6];
+const LINE = ['Học', 'tập', 'và', 'sáng', 'tạo', 'cùng', 'thế', 'giới'], AT = [0, 1, 1.75, 2, 3, 4, 5, 6];
 export async function init() { }
 // one word, slammed in letter by letter; opt.on(x, g, i) may replace a glyph
 function slam(x, w, u, cy, { width = 1720, max = 760, fill = '#fff', edge = INK, lw = 40, sh = [16, 20], skew = 0, on, track = 0, cx = W / 2, from = 1.7 } = {}) {
@@ -20,7 +20,7 @@ const P = [
   (x, t, u) => { // TẬP: legs
     bg(x, CREAM); x.save(); x.translate(W / 2, H / 2); x.rotate(-.10); x.translate(-W / 2, -H / 2); x.fillStyle = RED; x.fillRect(-300, H * .16, W + 600, H * .66); speedLines(x, W + 200, H, 90, rgba('#ff8a6b', .9), 5, t, { v: 7200, lmin: 400, lmax: 1500, tmin: 4, tmax: 18 }); x.restore();
     slam(x, 'TẬP', u, H * .53, { fill: '#ffffff', skew: -.20, width: 1330, lw: 44, max: 700, cx: W * .615 }); speedLines(x, W, H, 26, INK, 8, t, { v: 8200, lmin: 500, lmax: 1700, tmin: 4, tmax: 13 });
-    x.save(); x.translate(W * .165 + 380 * (u - .19), H * 1.01); x.scale(1.06, 1.06); const p = Q.runPose((t - T0) / .5 + .15); p.stick = -1.25; Q.runner(x, p, t, Q.PALT.day, { smile: 1.2 }); x.restore(); },
+  },
   (x, t, u) => { // SÁNG: the light goes on inside the A
     bg(x, '#0a1740'); const cx = W * .50, cy = H * .56; x.save(); x.translate(cx, cy); x.rotate(t * .35); focusLines(x, 0, 0, 40, 2400, 40, '#F8B040', 14, { jitter: .02, width: .05 }); x.rotate(.09); focusLines(x, 0, 0, 40, 2400, 22, '#ffe08a', 15, { jitter: .02, width: .03 }); x.restore();
     x.fillStyle = rad(x, cx, cy, 0, 760, [[0, '#fffbe6'], [.45, rgba('#ffe28a', .9)], [1, rgba('#ffc14a', 0)]]); x.fillRect(0, 0, W, H); slam(x, 'SÁNG', u, H * .565, { fill: '#ffffff', lw: 44, width: 1780, max: 640 });
@@ -39,13 +39,14 @@ const P = [
     bg(x, '#ff7a3c'); halftone(x, 0, 0, W, H * .72, 30, '#ffa04a', (a, b) => .10 + .75 * b / (H * .72), .5); const cy = SUNC[1], hz = H * .70; x.fillStyle = '#ffe08a'; x.beginPath(); x.arc(SUNC[0], cy, SUNR * E.outBack(clamp(u / .14), 1.5), 0, TAU); x.fill();
     const a = slam(x, 'GIỚI', u, hz - 226, { fill: CREAM, width: 1500, max: 600, lw: 40 }); x.fillStyle = '#3a1140'; x.fillRect(-60, hz, W + 120, H); // shadows run to the viewer
     clip(x, polyPath([[-60, hz], [W + 60, hz], [W + 60, H + 60], [-60, H + 60]]), () => { x.fillStyle = '#190625'; const { r, x0 } = a; for (const g of r.glyphs) for (const o of Ty.outline(g.ch, 'dela', a.size, 14)) x.fill(polyPath(o.map(([px, py]) => { const X = x0 + g.x + px, v = -py / r.cap, k = 1 + v * 1.5; return [W / 2 + (X - W / 2) * k, hz + v * 330]; }))); x.strokeStyle = '#ff9a5a'; x.lineWidth = 8; x.beginPath(); x.moveTo(-60, hz); x.lineTo(W + 60, hz); x.stroke(); }); }];
-const SUNC = [W / 2, H * .40], SUNR = 400, CAP = [['#0d2152', '#ffffff'], ['#0b1430', '#ffffff'], ['#F8B040', '#ffffff'], ['#0b3d36', '#ffffff'], ['#0f3d9e', '#ffffff'], ['#ffffff', '#ffd45e'], ['#ffb08a', '#ffffff']];
+const SUNC = [W / 2, H * .40], SUNR = 400;
 function caption(x, t, k) { // the sentence keeps running underneath, so the strokes always read as one line
   const r = LINE.map(w => Ty.run(w, 'black', 40)), gap = 17, tw = r.reduce((a, q) => a + q.w + gap, -gap); let X = W / 2 - tw / 2; const y = H - 44; x.fillStyle = INK; x.beginPath(); x.roundRect(X - 40, y - 52, tw + 80, 76, 38); x.fill(); LINE.forEach((w, i) => { const on = t >= T0 + AT[i] * BEAT - .001, now = on && (i === LINE.length - 1 || t < T0 + AT[i + 1] * BEAT); Ty.text(x, w, 'black', 40, X, y, { fill: now ? GOLD : on ? '#ffffff' : '#5b6795' }); X += r[i].w + gap; });
 }
 export function draw(t, target) {
-  const k = clamp(Math.floor((t - T0 + 1e-4) / BEAT), 0, 6), t0 = T0 + k * BEAT, u = t - t0, l = layer('motto'), x = l.ctx, q = shake(t, t0, 26, .09, 18), z = 1 + .10 * Math.exp(-u * 26) + .06 * u; x.save(); x.translate(W / 2 + q[0], H / 2 + q[1]); x.scale(z, z); x.translate(-W / 2, -H / 2); P[k](x, t, u); x.restore(); caption(x, t, k);
+  const k = clamp(Math.floor((t - T0 + 1e-4) / BEAT), 0, 6), t0 = T0 + k * BEAT, u = t - t0, l = layer('motto'), x = l.ctx, Q = v => shake(v, t0, 26, .09, 18), q = Q(t), Z = v => 1 + .10 * Math.exp(-Math.max(0, v - t0) * 26) + .06 * (v - t0), z = Z(t); x.save(); x.translate(W / 2 + q[0], H / 2 + q[1]); x.scale(z, z); x.translate(-W / 2, -H / 2); P[k](x, t, u); x.restore(); if (k !== 1) caption(x, t, k);
   // everything but the sun goes out, and the sun shrinks to a point
   if (k === 6) { const c = E.inOutCubic(inv(t0 + .20, SHUT + .02, t)); if (c > 0) { const R = c < .5 ? lerp(1250, SUNR, E.outCubic(c / .5)) : lerp(SUNR, 7, E.inCubic((c - .5) / .5)), cx = lerp(SUNC[0], W / 2, c), cy = lerp(SUNC[1], H / 2, c), p = new Path2D(); p.rect(-10, -10, W + 20, H + 20); p.arc(cx, cy, R, 0, TAU, true); x.fillStyle = '#03060f'; x.fill(p, 'evenodd'); if (c > .5) { x.fillStyle = '#ffe08a'; x.globalAlpha = smooth(inv(.5, .72, c)); x.beginPath(); x.arc(cx, cy, R + 1, 0, TAU); x.fill(); x.globalAlpha = 1; } } }
-  blit(l, target); return { bloom: k === 2 ? .22 : .05, th: .985, vig: .08, ca: .04 + .8 * hit(t, t0, .06), zb: .10 * hit(t, t0, .05), grain: .02 };
+  blit(l, target); if (k === 1) { sprint(t, target, { zoom: Z, off: Q }); const c = layer('motto2'); caption(c.ctx, t, k); blit(c, target); }
+  return { bloom: k === 2 ? .22 : .05, th: .985, vig: .08, ca: .04 + .8 * hit(t, t0, .06), zb: .10 * hit(t, t0, .05), grain: .02 };
 }

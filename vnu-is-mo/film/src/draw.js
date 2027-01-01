@@ -1,5 +1,5 @@
 // Cel-animation ink kit on Canvas2D: smooth shapes, tapered pen lines, hair ribbons, manga tones.
-import { lerp, clamp, TAU, rng, noise1, smooth } from './core.js';
+import { lerp, clamp, TAU, rng } from './core.js';
 
 // Catmull-Rom -> cubic Bezier path (tension 0..1, .5 = classic)
 export function curvePath(pts, closed = false, k = .5, path = new Path2D(), move = true) {
@@ -37,14 +37,14 @@ export function ribbon(pts, w, prof, n = 28) {
   p.forEach((q, i) => { const h = w * prof(i / n) / 2; L.push([q[0] + nm[i][0] * h, q[1] + nm[i][1] * h]); R.push([q[0] - nm[i][0] * h, q[1] - nm[i][1] * h]); });
   return { path: polyPath([...L, ...R.reverse()]), mid: p, nm };
 }
-export const taperTip = (a = .12, b = 1) => u => Math.min(1, .35 + u / a) * (1 - u ** 2.4) ** b;
-export const leafProf = u => Math.sin(Math.PI * u) ** .8;
 
 export function star4(ctx, x, y, r, color, rot = 0, pinch = .12) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = color; ctx.beginPath();
   for (let i = 0; i < 4; i++) { const a = i * TAU / 4, b = a + TAU / 8; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); ctx.quadraticCurveTo(Math.cos(b) * r * pinch, Math.sin(b) * r * pinch, Math.cos(a + TAU / 4) * r, Math.sin(a + TAU / 4) * r); }
   ctx.fill(); ctx.restore();
 }
+// a glint: four needles of light and hardly any body
+export function glint(ctx, x, y, r, color, rot = 0, w = .05) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(r, 0); for (let i = 0; i < 4; i++) { ctx.quadraticCurveTo(r * .16, r * w * .62, r * w, r * w); ctx.quadraticCurveTo(r * w * .62, r * .16, 0, r); ctx.rotate(Math.PI / 2); } ctx.fill(); ctx.restore(); }
 // radial focus lines (shūchūsen): triangles from the frame edge to an uneven inner rim
 export function focusLines(ctx, cx, cy, r0, r1, n, color, seed = 1, { jitter = .25, width = .012, sq = 1 } = {}) {
   const r = rng(seed); ctx.fillStyle = color; ctx.beginPath();
@@ -74,4 +74,5 @@ export function halftone(ctx, x0, y0, x1, y1, step, color, size, ang = Math.PI /
 export const clip = (ctx, path, fn, rule = 'nonzero') => { ctx.save(); ctx.clip(path, rule); fn(); ctx.restore(); };
 export const lin = (ctx, x0, y0, x1, y1, stops) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
 export const rad = (ctx, x, y, r0, r1, stops) => { const g = ctx.createRadialGradient(x, y, r0, x, y, r1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
-export const lerpPts = (a, b, t) => a.map((p, i) => [lerp(p[0], b[i][0], t), lerp(p[1], b[i][1], t)]);
+// flat two-tone fill: the lit shape is the same shape moved toward the light, inside its own outline
+export function cel(ctx, p, lit, shd, dx, dy, line, lw) { if (lw) { ctx.strokeStyle = line; ctx.lineWidth = lw * 2; ctx.lineJoin = 'round'; ctx.stroke(p); } ctx.fillStyle = shd; ctx.fill(p); ctx.save(); ctx.clip(p); ctx.translate(dx, dy); ctx.fillStyle = lit; ctx.fill(p); ctx.restore(); }

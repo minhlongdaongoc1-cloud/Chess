@@ -1,7 +1,7 @@
 // Eight manga panels, one per degree programme. Black ink, screentone, a single gold. Names are the school's own.
-import { TAU, clamp, lerp, rng, noise1, spec, amp, rgba, hash, E, inv } from './core.js';
-import { curvePath, polyPath, clip, lin, rad, ink, halftone, focusLines, star4 } from './draw.js';
-import { PALT, headSide, cel } from './heroine.js'; import * as Ty from './type.js';
+import { TAU, clamp, lerp, spec, amp, rgba, hash, E } from './core.js';
+import { curvePath, polyPath, clip, ink, halftone, focusLines, star4 } from './draw.js';
+import { speaking } from './g3/cameo.js'; import * as Ty from './type.js';
 export const K = '#11131c', PAPER = '#F8F1E3', GOLD = '#F8B040', RED = '#E5402C';
 const st = (x, p, w) => { x.lineWidth = w; x.strokeStyle = K; x.lineJoin = 'round'; x.stroke(p); }, fs = (x, p, f, w = 6) => { x.fillStyle = f; x.fill(p); st(x, p, w); }, rect = (a, b, c, d) => { const p = new Path2D(); p.rect(a, b, c, d); return p; };
 export function gear(cx, cy, r, n, rot, inner = .42) { const p = new Path2D(); for (let i = 0; i < n; i++) { const a = rot + i / n * TAU, s = TAU / n; for (const [k, q] of [[-.32, .84], [-.20, 1], [.20, 1], [.32, .84]]) { const b = a + k * s; p.lineTo(cx + Math.cos(b) * r * q, cy + Math.sin(b) * r * q); } } p.closePath(); p.moveTo(cx + r * inner, cy); p.arc(cx, cy, r * inner, 0, TAU, true); return p; }
@@ -32,16 +32,16 @@ A[2] = (x, w, h, t) => {
 };
 // 3 — ledger under the glass
 A[3] = (x, w, h, t) => {
-  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.font = '700 30px sans-serif'; const r = rng(5), num = (X, Y, s, c) => Ty.text(x, String(100 + Math.floor(hash(X * 3.3 + Y * 7.7 + (Y * 3 % 5 < 1 ? (t * 9 | 0) : 0)) * 899)) + '.' + String(100 + Math.floor(hash(X + Y * 1.7) * 899)), 'speed', s, X, Y, { fill: c });
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.font = '700 30px sans-serif'; const num = (X, Y, s, c) => Ty.text(x, String(100 + Math.floor(hash(X * 3.3 + Y * 7.7 + (Y * 3 % 5 < 1 ? (t * 9 | 0) : 0)) * 899)) + '.' + String(100 + Math.floor(hash(X + Y * 1.7) * 899)), 'speed', s, X, Y, { fill: c });
   for (let i = 0; i < 12; i++) { x.strokeStyle = rgba(K, .30); x.lineWidth = 3; x.beginPath(); x.moveTo(0, 30 + i * 48); x.lineTo(w, 30 + i * 48); x.stroke(); for (let j = 0; j < 6; j++) num(20 + j * 150, 66 + i * 48, 38, (i + j) % 5 === 2 ? '#c5781a' : K); } for (const X of [156, 306, 456, 606]) { x.lineWidth = 4; x.strokeStyle = RED; x.beginPath(); x.moveTo(X, 0); x.lineTo(X, h); x.stroke(); }
   const cx = w * .54 + 36 * Math.sin(t * 4.2), cy = h * .46 + 18 * Math.cos(t * 4.2), R = 168; x.save(); x.translate(cx, cy); x.rotate(.78); fs(x, polyPath([[R, -20], [R + 330, -34], [R + 330, 34], [R, 20]]), K, 8); x.restore(); const c = new Path2D(); c.arc(cx, cy, R, 0, TAU); fs(x, c, GOLD, 34); clip(x, c, () => { Ty.text(x, '100%', 'anton', 132, cx, cy + 50, { align: 'center', fill: K }); x.fillStyle = rgba('#ffffff', .55); x.fill(polyPath([[cx - 160, cy - 60], [cx - 60, cy - 170], [cx - 20, cy - 170], [cx - 170, cy - 10]])); }); x.strokeStyle = '#fff'; x.lineWidth = 6; x.stroke(c);
 };
 // 4 — two languages in one breath
 A[4] = (x, w, h, t) => {
   x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); halftone(x, 0, 0, w, h, 22, '#c6cbd6', (a, b) => clamp(1 - a / w * 1.2) * .9, .5);
-  x.save(); x.translate(w * .15, h * .60); x.scale(2.35, 2.35); headSide(x, t, { ...PALT.ink, rib: GOLD, sole: GOLD }, { smile: .7 + .5 * Math.sin(t * 16.8), wind: .72 }); x.restore();
+  { const k = 1 / 1.94, c = speaking(t); x.drawImage(c, w * .245 - c.width / 2 * k, h * .52 - c.height / 2 * k, c.width * k, c.height * k); }
   const bub = (cx, cy, rx, ry, seed, f, tail) => { const p = new Path2D(), n = 26; for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU, k = i % 2 ? 1 : 1.13 + .07 * hash(i + seed); p.lineTo(cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k); } p.closePath(); x.fillStyle = f; x.strokeStyle = K; x.lineWidth = 9; x.stroke(tail); x.fill(tail); x.stroke(p); x.fill(p); x.fill(tail); }, s = 1 + .05 * Math.sin(t * 16.8);
-  x.save(); x.translate(w * .665, h * .27); x.scale(s, s); bub(0, 0, 200, 90, 1, GOLD, polyPath([[-150, 40], [-222, 118], [-90, 78]])); Ty.text(x, 'HELLO!', 'potta', 92, 0, 33, { align: 'center', fill: K }); x.restore(); x.save(); x.translate(w * .745, h * .605); x.scale(2 - s, 2 - s); bub(0, 0, 160, 62, 9, '#fff', polyPath([[-124, -22], [-196, -46], [-96, -48]])); Ty.text(x, 'XIN CHÀO!', 'potta', 54, 0, 20, { align: 'center', fill: K }); x.restore();
+  x.save(); x.translate(w * .695, h * .255); x.scale(s * .95, s * .95); bub(0, 0, 200, 90, 1, GOLD, polyPath([[-128, 58], [-196, 158], [-62, 84]])); Ty.text(x, 'HELLO!', 'potta', 92, 0, 33, { align: 'center', fill: K }); x.restore(); x.save(); x.translate(w * .728, h * .612); x.scale((2 - s) * .94, (2 - s) * .94); bub(0, 0, 160, 62, 9, '#fff', polyPath([[-124, -18], [-206, 16], [-128, 18]])); Ty.text(x, 'XIN CHÀO!', 'potta', 54, 0, 20, { align: 'center', fill: K }); x.restore();
 };
 // 5 — lens
 A[5] = (x, w, h, t) => {

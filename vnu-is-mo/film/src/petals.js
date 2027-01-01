@@ -1,0 +1,6 @@
+// Lotus petals on the dawn wind: far ones behind her, near ones close to the lens.
+import { W, H, TAU, lerp, rng } from './core.js'; import { curvePath, ink } from './draw.js';
+const PT = (() => { const r = rng(909); return Array.from({ length: 64 }, () => ({ x: r(), y: r(), v: .6 + r() * 1.3, s: .25 + r() ** 2.5 * 1.6, a: r() * TAU, w: r() * TAU, k: r() })); })();
+export function petal(x, X, Y, s, a, f, lit = '#ffc2d0', shd = '#ee86a6', lw = 2.2) { x.save(); x.translate(X, Y); x.rotate(a); x.scale(s, s * (.25 + .75 * Math.abs(f))); const p = curvePath([[-40, 0], [-14, -20], [24, -17], [44, 0], [24, 17], [-14, 20]], true, .5); x.fillStyle = f > 0 ? lit : shd; x.fill(p); x.strokeStyle = '#a8446c'; x.lineWidth = lw; x.stroke(p); ink(x, [[-34, 0], [0, -3], [34, 0]], 3, shd, { n: 8 }); x.restore(); }
+// k 0..1: how many are in the air yet
+export function petals(x, t, near, k = 1) { PT.forEach((q, i) => { if ((q.s > .9) !== near || i / PT.length > k) return; const sp = 900 * q.v * (.6 + .5 * q.s), span = W + 500, X = W + 200 - ((q.x * span + (t - 28) * sp) % span), Y = near ? (q.k > .5 ? lerp(-90, 60, q.y) : lerp(900, 1120, q.y)) + 40 * Math.sin(t * 2.6 + q.w) : ((q.y * 1.2 - .1) * H + 90 * Math.sin(t * 2.6 + q.w) + (W - X) * .10); petal(x, X, Y, (near ? 1.25 : .9) * q.s, q.a + t * 3.2 * (q.k - .5), Math.sin(t * 7 * (.5 + q.k) + q.w)); }); }

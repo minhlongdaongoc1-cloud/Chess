@@ -1,24 +1,37 @@
-// S9b (bar 21, beats 3-4): her hair sweeps the frame, she has turned to us, and she opens her eyes. We fall into one.
-import { T, W, H, BEAT, TAU, clamp, lerp, inv, E, seg, spring, hit, keys, smooth, rng, noise1, rgba, shake } from '../core.js';
-import { layer, blit } from '../gl.js'; import { lin, rad, curvePath, polyPath, ribbon, ink, clip, star4 } from '../draw.js'; import { face, WARM } from '../girl.js'; import * as EYE from './eye.js'; import * as OPEN from './open.js';
-export const CUT = T(21, 3), INTO = T(22), LOOK = T(21, 4); let PT;
-export async function init() { EYE.init(); await OPEN.init(); const r = rng(909); PT = Array.from({ length: 64 }, () => ({ x: r(), y: r(), v: .6 + r() * 1.3, s: .25 + r() ** 2.5 * 1.6, a: r() * TAU, w: r() * TAU, k: r() })); }
-export function petal(x, X, Y, s, a, f, lit = '#ffb3c6', shd = '#e8769c', lw = 2.4) { x.save(); x.translate(X, Y); x.rotate(a); x.scale(s, s * (.25 + .75 * Math.abs(f))); const p = curvePath([[-40, 0], [-14, -20], [24, -17], [44, 0], [24, 17], [-14, 20]], true, .5); x.fillStyle = f > 0 ? lit : shd; x.fill(p); x.strokeStyle = '#8c2f5c'; x.lineWidth = lw; x.stroke(p); ink(x, [[-34, 0], [0, -3], [34, 0]], 3, shd, { n: 8 }); x.restore(); }
-function sky(x, t, cx, cy, s) { x.fillStyle = lin(x, 0, 0, 0, H, [[0, '#6b86dc'], [.42, '#c99bd0'], [.68, '#ffb09c'], [1, '#ffe0a6']]); x.fillRect(0, 0, W, H); const sx = W * .80, sy = H * .30; x.globalCompositeOperation = 'lighter'; x.fillStyle = rad(x, sx, sy, 0, 980, [[0, rgba('#ffdf9c', .62)], [.12, rgba('#ffc878', .42)], [.5, rgba('#ff9a60', .13)], [1, rgba('#ff9a70', 0)]]); x.fillRect(0, 0, W, H); x.save(); x.translate(sx, sy); x.rotate(t * .05); x.fillStyle = rgba('#fff0c4', .10); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, w = .05 + .05 * Math.sin(i * 2.3); x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a - w) * 2200, Math.sin(a - w) * 2200); x.lineTo(Math.cos(a + w) * 2200, Math.sin(a + w) * 2200); x.fill(); } x.restore(); x.globalCompositeOperation = 'source-over';
-  const r = rng(31); for (let i = 0; i < 26; i++) { const X = ((r() * 2300 - t * 160 * (.4 + r())) % 2300 + 2300) % 2300 - 190, Y = r() * H, R = 14 + r() * 58; x.fillStyle = rgba(i % 3 ? '#fff2cc' : '#ffc7d6', .10 + .16 * r()); x.beginPath(); x.arc(X, Y, R, 0, TAU); x.fill(); } }
-function petals(x, t, near) { for (const q of PT) { if ((q.s > .9) !== near) continue; const sp = 1500 * q.v * (.6 + .5 * q.s), span = W + 500, X = W + 200 - ((q.x * span + (t - 28) * sp) % span), Y = near ? (q.k > .5 ? lerp(-90, 60, q.y) : lerp(900, 1120, q.y)) + 40 * Math.sin(t * 2.6 + q.w) : ((q.y * 1.2 - .1) * H + 90 * Math.sin(t * 2.6 + q.w) + (W - X) * .10); petal(x, X, Y, (near ? 1.5 : .9) * q.s, q.a + t * 3.2 * (q.k - .5), Math.sin(t * 7 * (.5 + q.k) + q.w)); } }
-// the hair whip that hides the cut; u -1..1, 0 = full cover
-export function whip(x, t, u) { if (Math.abs(u) >= 1) return; const P = WARM, r = rng(66), sh = -Math.sign(u) * Math.abs(u) ** 1.4 * 3300; for (let i = 0; i < 22; i++) { const y0 = lerp(-160, H + 160, (i + .5) / 22) + (r() - .5) * 60, ph = r() * 6, w = 150 + r() * 120, off = (r() - .5) * 900 * Math.abs(u), pts = []; for (let k = 0; k <= 8; k++) { const v = k / 8; pts.push([lerp(2700, -780, v) + sh + off, y0 + 150 * Math.sin(v * 3.1 + ph + t * 8) * .6 + (v - .5) * 160]); } const rb = ribbon(pts, w, q => Math.min(1, q * 9 + .05) * (1 - q ** 4) ** .7, 34); x.fillStyle = i % 3 ? P.hair : P.hairS; x.fill(rb.path); clip(x, rb.path, () => { const run = (o, a, b) => { const q = []; for (let k = a; k <= b; k += 3) q.push([rb.mid[k][0] + rb.nm[k][0] * w * o, rb.mid[k][1] + rb.nm[k][1] * w * o]); return q; }; x.strokeStyle = P.hairS; x.lineWidth = 3; for (const o of [-.2, .1, .3]) { x.beginPath(); run(o, 0, 33).forEach(q => x.lineTo(...q)); x.stroke(); } if (i % 2) ink(x, run(-.28, 8, 24), w * .10, P.hairL, { n: 20 }); }); x.strokeStyle = P.ink; x.lineWidth = 4; x.stroke(rb.path); } }
+// S9b (bar 21, beats 3-4): still the same shot. She has turned to us with her eyes closed; on the beat she opens them, and we fall into one.
+import { T, W, H, clamp, lerp, inv, E, hit, smooth } from '../core.js';
+import { THREE, layer, blit, mat, pass, set, rt, clear, viewBlur, OVER } from '../gl.js'; import { glint } from '../draw.js';
+import * as LAKE from './lake.js'; import * as OPEN from './open.js'; import * as SH from '../g3/shore.js'; import * as FA from '../g3/face.js'; import * as HD from '../g3/head.js'; import { HU, bones, at } from '../g3/rig.js';
+export const INTO = T(22), LOOK = T(21, 4), FALL = LOOK + .17, SG = -1; // SG: the eye on the left of the screen
+let HOLE, FB, BB;
+export async function init() {
+  await LAKE.init(); await OPEN.init(); FB = rt(); BB = rt();
+  HOLE = mat(`uniform sampler2D t;uniform vec3 a,b;uniform float k,w;void main(){vec3 p=vec3(vUv.x*${W}.,(1.-vUv.y)*${H}.,1.);float d=length(vec2(dot(a,p),dot(b,p)));float m=mix(1.,smoothstep(1.-w,1.+w,d),k);vec3 c=texture2D(t,vUv).rgb;c=mix(c,vec3(1.,.80,.38),k*exp(-abs(d-1.)*26.)*.9);gl_FragColor=vec4(c*m,m);}`, { t: null, a: new THREE.Vector3(), b: new THREE.Vector3(), k: 0, w: .03 }, OVER);
+}
+// the painted eye as it sits on the screen: a flat map from face units (head heights, up is +y) to pixels
+const onHead = (x, y) => { let lo = -1.3, hi = 1.3; for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; HD.surf(y, m)[0] < x ? lo = m : hi = m; } const p = HD.surf(y, (lo + hi) / 2); return [(p[0] - HD.PIV[0]) * HU, (p[1] - HD.PIV[1]) * HU, (p[2] - HD.PIV[2]) * HU]; };
+export function eyeMap(t) {
+  const c = SH.local(LAKE.cam(t)), B = bones(SH.pose(t)).hd, x0 = SG * FA.EYE.x, y0 = FA.EYE.y, h = .05, P = (x, y) => { const q = at(B, onHead(x, y)), d = [q[0] - c.pos.x, q[1] - c.pos.y, q[2] - c.pos.z], o = a => a.x * d[0] + a.y * d[1] + a.z * d[2], w = -o(c.z); return [W / 2 + o(c.x) / (w * c.tanF) * H / 2, H / 2 - o(c.y) / (w * c.tanF) * H / 2]; };
+  const e = P(x0, y0), r = P(x0 + h, y0), l = P(x0 - h, y0), u = P(x0, y0 + h), d = P(x0, y0 - h), a = [(r[0] - l[0]) / h / 2, (r[1] - l[1]) / h / 2], b = [(u[0] - d[0]) / h / 2, (u[1] - d[1]) / h / 2]; return new DOMMatrix([a[0], a[1], b[0], b[1], e[0] - a[0] * x0 - b[0] * y0, e[1] - a[1] * x0 - b[1] * y0]);
+}
+const iris = (M, ex) => M.translate(SG * FA.EYE.x, FA.EYE.y).rotate(SG * .035 * 180 / Math.PI).scale(SG, 1).translate((ex.gx * SG) * .030 - .004, ex.gy * .020 - .001);
+// the fall: a zoom about the iris, which drifts to the middle of the frame
+function view(t) {
+  const M = eyeMap(t), I = iris(M, SH.face(t)), e = [I.e, I.f], r0 = Math.hypot(I.a, I.b) * .0655, want = 1248 * Math.exp(OPEN.LN_S * OPEN.pos(t)) * lerp(.9, 1.5, smooth(inv(INTO, INTO + .12, t))), z = t < FALL ? 1 : Math.max(1 + .10 * smooth(inv(FALL, INTO, t)), want / r0), c = E.inOutCubic(clamp((t - FALL) / .24)), p = [lerp(e[0], W / 2, c), lerp(e[1], H / 2, c)];
+  return { M, I, z, V: new DOMMatrix([z, 0, 0, z, p[0] - e[0] * z, p[1] - e[1] * z]) };
+}
 export function draw(t, target) {
-  const u = t - CUT, zt = inv(LOOK + .10, INTO + .12, t), into = zt > 0;
-  const th = lerp(.52, .15, E.outBack(clamp(u / .42), 1.2)), open = clamp(spring(t - LOOK + .03, 4.2, .62), 0, 1.06), sm = lerp(.75, 1, open);
-  const S0 = 1.36 * lerp(1.12, 1, E.outCubic(clamp(u / .5))), l = layer('smile'), x = l.ctx; if (into) OPEN.draw(t, target);
-  const S = into ? Math.max(S0, 960 * Math.exp(OPEN.LN_S * OPEN.pos(t)) * 1.3 / 22.2) : S0, z = clamp(Math.log(S / S0) / 3.6), ex = { x: W * .57, y: H * .555 };
-  // where the near eye sits before the fall; the fall re-centres on it
-  const e0 = [-101 * Math.cos(th) + 185 * Math.sin(th), 53.5], P0 = [ex.x + e0[0] * S0, ex.y + e0[1] * S0], c = E.inOutCubic(clamp(zt * 1.6)), tx = lerp(P0[0], W / 2, c) - e0[0] * S, ty = lerp(P0[1], H / 2, c) - e0[1] * S;
-  if (z < .02) sky(x, t); else { x.save(); const k = S / S0; x.translate(lerp(P0[0], W / 2, c), lerp(P0[1], H / 2, c)); x.scale(k, k); x.translate(-P0[0], -P0[1]); sky(x, t); x.restore(); }
-  if (!into) petals(x, t, false); x.save(); x.translate(tx, ty); x.scale(S, S); const f = face(x, t, WARM, { th, open, smile: sm, wind: lerp(1.25, .9, smooth(u / .6)), tilt: 0, punch: into }); x.restore();
-  if (z < .3) petals(x, t, true); whip(x, t, u < .30 ? lerp(0, 1, clamp(u / .27)) + 1e-4 : 1);
-  if (open > .3 && !into) { const g = hit(t, LOOK + .04, .14), sx = tx + (e0[0] - 22) * S, sy = ty + (e0[1] - 30) * S; star4(x, sx, sy, 130 * g, '#ffffff', .3 + t, .08); }
-  blit(l, target); return { bloom: .26, th: .985, vig: .12, ca: .05 + .4 * hit(t, LOOK, .08), zb: .22 * smooth(inv(.45, 1, zt)), flash: [1, .97, .9, 0], con: 1.02 };
+  const into = t >= FALL; if (!into) {
+    LAKE.scene(t, target, true); const g = hit(t, LOOK, .09); if (t > LOOK && g > .05) { const { M } = view(t), a = M.transformPoint(new DOMPoint(SG * FA.EYE.x - .022, FA.EYE.y + .034)), b = M.transformPoint(new DOMPoint(-SG * FA.EYE.x - .022, FA.EYE.y + .034)), l = layer('smile'), x = l.ctx; for (const [p, s] of [[a, 1], [b, .7]]) glint(x, p.x, p.y, 150 * g * s, '#ffffff', .12 + (t - LOOK) * .9); blit(l, target); }
+    return { bloom: .30, th: .97, vig: .14, ca: .05 + .25 * hit(t, LOOK, .08), con: 1.02, gain: [1 + .10 * hit(t, LOOK, .12), 1 + .08 * hit(t, LOOK, .12), 1 + .05 * hit(t, LOOK, .12)] };
+  }
+  const { M, I, z, V } = view(t), ex = SH.face(t); OPEN.draw(t, target);
+  // what lies behind her, then her, both through the same zoom; then the eye again as clean line work
+  LAKE.scene(t, BB, true, { figure: false, fore: false }); clear(FB, 0, 1); viewBlur(BB.texture, FB, q => view(q).V, t, .5 / 60, true);
+  LAKE.her(t, FB, true, (k, q) => { const v = view(q).V, s = v.a, ox = s - 1 + 2 * v.e / W, oy = 1 - s - 2 * v.f / H; k.projectionMatrix.premultiply(new THREE.Matrix4().set(s, 0, 0, ox, 0, s, 0, oy, 0, 0, 1, 0, 0, 0, 0, 1)); return s; });
+  if (z > 2.2) { const l = layer('smile'), x = l.ctx; x.setTransform(V.multiply(M)); FA.eye(x, SG, { ...FA.NEUTRAL, ...ex }, SH.MTINT); blit(l, FB, { a: smooth(inv(2.2, 4, z)) }); }
+  if (z < 9) LAKE.drift3(t, FB, 1, tex => viewBlur(tex, FB, q => view(q).V, t, .5 / 60, true));
+  const h = lerp(.32, 1.0, smooth(inv(FALL + .06, INTO - .02, t))), N = V.multiply(I).scale(.0655 * h, .0825 * h).inverse(), on = smooth(inv(FALL + .03, FALL + .09, t));
+  pass(set(HOLE, { t: FB.texture, a: [N.a, N.c, N.e], b: [N.b, N.d, N.f], k: on, w: .02 }), target);
+  return { bloom: .28, th: .975, vig: .12, ca: .05 + .3 * smooth(inv(FALL, INTO, t)), zb: .20 * smooth(inv(FALL + .05, INTO, t)), con: 1.02 };
 }

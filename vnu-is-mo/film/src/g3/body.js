@@ -1,0 +1,97 @@
+// Everything below the chin: fitted bodice, raglan sleeves, hands, silk trousers, flying panels, sneakers, the drum mallet.
+import { clamp, lerp, TAU, smooth } from '../core.js';
+import { Soup, curve, v3, sd, nets } from './mesh.js'; import { MAT } from './toon.js'; import { D, at, mv, joints, frames, bones } from './rig.js';
+const ZERO = bones({ armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], legL: [0, 0, 0, 0], legR: [0, 0, 0, 0] }), rest = b => ZERO[b].p;
+// ---- bodice ----------------------------------------------------------------
+const BX = curve([[.84, .140], [.88, .146], [.92, .143], [.97, .124], [1.02, .1035], [1.045, .0985], [1.08, .102], [1.12, .112], [1.16, .116], [1.20, .115], [1.230, .110], [1.252, .102], [1.272, .089], [1.291, .074], [1.307, .059], [1.322, .0500]]),
+  BF = curve([[.84, .088], [.90, .084], [.96, .075], [1.02, .068], [1.05, .067], [1.09, .075], [1.13, .088], [1.165, .097], [1.20, .093], [1.24, .073], [1.28, .049], [1.31, .034], [1.322, .030]]),
+  BB = curve([[.84, -.116], [.90, -.116], [.95, -.098], [1.0, -.080], [1.045, -.071], [1.10, -.077], [1.16, -.091], [1.22, -.097], [1.26, -.093], [1.29, -.081], [1.31, -.072], [1.322, -.068]]);
+export function skinPoint(y, a) { const s = Math.sin(a), c = Math.cos(a), x = BX(y) * Math.sign(s) * Math.abs(s) ** .90; let z = -.010 + (c > 0 ? (BF(y) + .010) * c ** .82 : -(BB(y) + .010) * -((-c) ** .86)); if (c > 0) z += .016 * Math.exp(-(((Math.abs(x) - .055) / .040) ** 2) - ((y - 1.160) / .040) ** 2) * smooth(c * 2); return [x, y, z]; }
+const wTorso = (x, y) => { const c = smooth((y - 1.03) / .13), p = 1 - smooth((y - .90) / .13), s = 1 - c - p * (1 - c), ax = Math.abs(x), k = smooth((ax - .045) / .075) * smooth((y - 1.18) / .07) * .9, n = smooth((y - 1.295) / .03) * .6 * (1 - k); return [['pel', p * (1 - c)], ['sp', Math.max(0, s)], ['ch', c * (1 - k) * (1 - n)], [x > 0 ? 'clL' : 'clR', c * k], ['nk', c * (1 - k) * n]].filter(q => q[1] > .001); };
+export class Skinned { // vertices carried by several bones
+  constructor(soup, weights) { this.s = soup; this.w = []; for (let q = 0; q < soup.count; q++) { const p = soup.p.slice(q * 3, q * 3 + 3), n = soup.n.slice(q * 3, q * 3 + 3), W = weights(p, q), t = W.reduce((a, b) => a + b[1], 0); this.w.push({ n, b: W.map(([b, k]) => [b, k / t, v3.sub(p, rest(b))]) }); } }
+  put(part, B, o = 0, dark = null) { const { pos, nor } = part; this.w.forEach((v, q) => { let x = 0, y = 0, z = 0, a = 0, b = 0, c = 0; for (const [n, k, l] of v.b) { const e = at(B[n], l), m = mv(B[n].R, v.n); x += e[0] * k; y += e[1] * k; z += e[2] * k; a += m[0] * k; b += m[1] * k; c += m[2] * k; } const i = (q + o) * 3, L = Math.hypot(a, b, c) || 1; pos[i] = x; pos[i + 1] = y; pos[i + 2] = z; nor[i] = a / L; nor[i + 1] = b / L; nor[i + 2] = c / L; }); if (dark && this.fold) for (const [a, b] of this.fold) for (let q = a * 3; q < b * 3; q += 3) { nor[q] = -dark[0]; nor[q + 1] = -dark[1]; nor[q + 2] = -dark[2]; } part.touch(); }
+}
+export function bodice() {
+  const S = new Soup(), R = 64, N = 72; S.grid(R, N, MAT.cloth, (i, j) => { const y = lerp(.845, 1.322, i / (R - 1)), a = j / N * TAU, p = skinPoint(y, a); return [p, [Math.sin(a), 0, Math.cos(a)], 1, -9, -9]; }, true, false); orient(S, 0, [0, 1.1, 0]); for (let q = 0; q < S.count; q++) if (S.p[q * 3 + 1] < 1.022) S.a[q * 4] = MAT.pant;
+  // mandarin collar, standing a little open at the throat, with a gold edge
+  const co = (r0, y0, y1, m, lw) => { const ring = (k, n, f) => S.grid(2, 60, m, (i, j) => { const q = j / 59 * 2 - 1, a = q * (Math.PI - .075) + Math.PI, op = Math.exp(-(((1 - Math.abs(q)) * Math.PI / .26) ** 2)), [y, r, nn] = f(i, a, op); return [[Math.sin(a) * r, y - .006 * Math.cos(a), -.030 + Math.cos(a) * r * 1.02], nn, lw]; }); const top = op => lerp(y1, Math.max(y0, y1 - .019), op), o = a => [Math.sin(a), 0, Math.cos(a)]; ring(0, 1, (i, a, op) => [i ? top(op) : Math.min(y0, top(op)), r0 - .003 * i, o(a)]); ring(1, 1, (i, a, op) => [i ? top(op) : Math.min(y0, top(op)), r0 - .003 * i - .004, v3.mul(o(a), -1)]); ring(2, 1, (i, a, op) => [top(op), r0 - .003 - .004 * i, [0, 1, 0]]); };
+  co(.0535, 1.300, 1.350, MAT.cloth, 1); { const b = S.count; S.grid(8, 60, MAT.trim, (i, j) => { const q = j / 59 * 2 - 1, a = q * (Math.PI - .075) + Math.PI, op = Math.exp(-(((1 - Math.abs(q)) * Math.PI / .26) ** 2)), f = i / 8 * TAU, r = .0485 + .0042 * Math.cos(f), y = lerp(1.350, 1.331, op) + .0036 * Math.sin(f); return [[Math.sin(a) * r, y - .006 * Math.cos(a), -.030 + Math.cos(a) * r * 1.02], [Math.sin(a) * Math.cos(f), Math.sin(f), Math.cos(a) * Math.cos(f)], .8]; }); for (let j = 0; j < 59; j++) S.i.push(b + 7 * 60 + j, b + 7 * 60 + j + 1, b + j, b + 7 * 60 + j + 1, b + j + 1, b + j); }
+  return new Skinned(S, p => p[1] > 1.3225 || (p[1] > 1.30 && Math.hypot(p[0], p[2] + .03) < .058) ? [['ch', .35], ['nk', .65]] : wTorso(p[0], p[1]));
+}
+// make a closed piece face away from a centre line
+function orient(S, b, c) { S.smooth(b); let k = 0; for (let q = b; q < S.count; q++) k += S.n[q * 3] * (S.p[q * 3] - c[0]) + S.n[q * 3 + 2] * (S.p[q * 3 + 2] - c[2]); if (k < 0) for (let q = b * 3; q < S.n.length; q++) S.n[q] *= -1; }
+// gold seam of the raglan sleeve, collar to armpit, riding on the bodice
+const FOLD = [];
+export function seams() {
+  FOLD.length = 0; const S = new Soup(), strip = (f, w, m) => { const n = 26, P = Array.from({ length: n }, (_, i) => f(i / (n - 1))); S.grid(n, 2, m, (i, j) => { const u = i / (n - 1), [p, nn] = P[i], T = v3.unit(v3.sub(P[Math.min(n - 1, i + 1)][0], P[Math.max(0, i - 1)][0])), B = v3.unit(v3.cross(nn, T)); return [v3.mad(v3.mad(p, nn, .0018), B, (j - .5) * w * Math.sin(Math.PI * clamp(u, .03, .97)) ** .4), nn, 0]; }); }, nr = (y, a) => { const e = .004, u = v3.sub(skinPoint(y + e, a), skinPoint(y - e, a)), v = v3.sub(skinPoint(y, a + e), skinPoint(y, a - e)); return v3.unit(v3.cross(v, u)); };
+  for (const s of [-1, 1]) strip(u => { const y = lerp(1.312, 1.205, u), a = s * lerp(.45, 1.16, u ** .8); return [skinPoint(y, a), v3.mul(nr(y, a), 1)]; }, .0040, MAT.trim);
+  const b = S.count, fold = (y0, a0, y1, a1, w, bend = 0) => { const k = S.count, n = 18, P = Array.from({ length: n }, (_, i) => { const u = i / (n - 1), y = lerp(y0, y1, u) + bend * Math.sin(u * Math.PI), a = lerp(a0, a1, u); return [skinPoint(y, a), nr(y, a)]; }); S.grid(n, 3, MAT.cloth, (i, j) => { const u = i / (n - 1), [p, q0] = P[i], q = q0[0] * p[0] + q0[2] * p[2] < 0 ? v3.mul(q0, -1) : q0, T = v3.unit(v3.sub(P[Math.min(n - 1, i + 1)][0], P[Math.max(0, i - 1)][0])), B = v3.unit(v3.cross(q, T)); return [v3.mad(v3.mad(p, q, j === 1 ? .0022 : .0006), B, (j - 1) * w * (1 - u) ** .7 * Math.min(1, u * 9 + .25)), q, 0, -9, -9]; }); FOLD.push([k, S.count]); };
+  for (const s of [-1, 1]) { fold(1.196, s * 1.30, 1.158, s * .66, .0060, -.006); fold(1.176, s * 1.42, 1.120, s * .90, .0046, -.004); fold(1.060, s * 1.46, 1.088, s * .62, .0056, -.006); fold(1.046, s * 1.50, 1.052, s * .74, .0046, -.004); fold(1.035, s * 1.40, 1.012, s * .58, .0044, .003); fold(1.060, s * 1.72, 1.082, s * 2.55, .0056, -.006); fold(1.044, s * 1.70, 1.036, s * 2.42, .0044, .002); fold(1.196, s * 1.95, 1.150, s * 2.60, .0056, -.004); }
+  for (let q = 0; q < b; q++) { const p = S.p.slice(q * 3, q * 3 + 3), n = S.n.slice(q * 3, q * 3 + 3); if (n[0] * p[0] + n[2] * p[2] < 0) for (let k = 0; k < 3; k++) { S.n[q * 3 + k] *= -1; } } const K = new Skinned(S, p => wTorso(p[0], p[1])); K.fold = FOLD.slice(); return K;
+}
+// ---- tubes that follow joints: sleeves, neck -------------------------------
+export class Tube {
+  constructor(rows, cols, m, rad, { lw = 1, s0 = 0, s1 = 1 } = {}) { const S = this.s = new Soup(); this.rows = rows; this.cols = cols; this.rad = rad; this.t = Array.from({ length: rows }, (_, i) => lerp(s0, s1, i / (rows - 1))); S.grid(rows, cols, m, (i, j) => [[Math.sin(j / cols * TAU) * .1, i * .1, Math.cos(j / cols * TAU) * .1], [Math.sin(j / cols * TAU), 0, Math.cos(j / cols * TAU)], lw, -9, -9], true); }
+  // path: s -> point; side: where column 0 looks at the start; twist: radians spread over the last stretch
+  put(part, path, side, twist = 0, bump = null) {
+    const { rows, cols, rad } = this, { pos, nor } = part, C = this.t.map(path), F = frames(C, side); let k = 0; const Rr = this.t.map(s => rad(s));
+    for (let i = 0; i < rows; i++) { const [x, y, T] = F[i], tw = twist * smooth((this.t[i] - 2) / 1), r = Rr[i], dr = (Rr[Math.min(rows - 1, i + 1)] - Rr[Math.max(0, i - 1)]) / (v3.dist(C[Math.min(rows - 1, i + 1)], C[Math.max(0, i - 1)]) || 1); for (let j = 0; j < cols; j++) { const a = j / cols * TAU + tw, c = Math.cos(a), s = Math.sin(a), q = r + (bump ? bump(this.t[i], a) : 0), nx = x[0] * c + y[0] * s, ny = x[1] * c + y[1] * s, nz = x[2] * c + y[2] * s; pos[k] = C[i][0] + nx * q; pos[k + 1] = C[i][1] + ny * q; pos[k + 2] = C[i][2] + nz * q; const e = bump ? (bump(this.t[i] + .03, a) - bump(this.t[i] - .03, a)) / .015 : 0, mx = nx - T[0] * (dr + e), my = ny - T[1] * (dr + e), mz = nz - T[2] * (dr + e), L = Math.hypot(mx, my, mz) || 1; nor[k] = mx / L; nor[k + 1] = my / L; nor[k + 2] = mz / L; k += 3; } } part.touch();
+  }
+}
+const SL = curve([[0, .022], [.35, .0335], [.7, .0405], [1, .0430], [1.25, .0418], [1.6, .0388], [2, .0362], [2.3, .0365], [2.7, .0338], [3.02, .0346]]);
+export const sleeve = () => new Tube(64, 28, MAT.cloth, SL, { s0: 0, s1: 3.01 }), cuff = () => new Tube(4, 28, MAT.trim, s => SL(s) + .0014, { s0: 2.90, s1: 2.945, lw: .5 }), cuffIn = () => new Tube(4, 28, MAT.lining, s => lerp(.0348, .019, (s - 3.005) / .02), { s0: 3.005, s1: 3.025, lw: .8 }), neckTube = () => new Tube(18, 32, MAT.skin, curve([[0, .046], [.5, .0365], [1, .0372]]));
+export function armPath(B, n) { const sg = n === 'L' ? 1 : -1, a0 = at(B['cl' + n], [sg * .020, -.004, .002]), s = B['ar' + n].p, e = B['fo' + n].p, w = B['ha' + n].p; return joints([a0, s, e, v3.mad(w, v3.unit(v3.sub(w, e)), .004)], [0, .070, .055, 0]); }
+// wrinkles that appear on the inside of a bent elbow
+export const elbowFolds = bend => (s, a) => { const k = clamp(bend / 90) * .0042 * Math.exp(-(((s - 2) / .30) ** 2)); return k * Math.sin(s * 34) * (.5 + .5 * Math.cos(a)) + .0011 * Math.sin(s * 21 + 1) * Math.exp(-(((s - 2.75) / .2) ** 2)); };
+// ---- hands -----------------------------------------------------------------
+const FING = [[[.002, -.076, .0255], [.036, .022, .018], .0080], [[.005, -.080, .0085], [.040, .025, .019], .0083], [[.003, -.077, -.0085], [.037, .023, .018], .0079], [[-.002, -.070, -.0245], [.029, .018, .016], .0069]];
+export const HANDS = { // finger curls [root, middle, tip] and sideways spread, then the thumb as points
+  rest: { f: [[14, 24, 14, 3], [20, 30, 18, 0], [26, 34, 20, -3], [32, 36, 22, -7]], th: [[-.006, -.016, .020], [-.016, -.044, .040], [-.024, -.066, .044], [-.030, -.084, .042]] },
+  fist: { f: [[64, 88, 50, 0], [68, 90, 52, 0], [72, 90, 52, 0], [76, 88, 50, 0]], th: [[-.006, -.016, .020], [-.024, -.042, .038], [-.046, -.056, .030], [-.054, -.060, .012]] },
+  grip: { f: [[58, 86, 48, 2], [60, 88, 50, 0], [63, 88, 50, 0], [66, 86, 48, -2]], th: [[-.006, -.016, .020], [-.024, -.040, .042], [-.044, -.056, .036], [-.056, -.066, .022]] },
+  reach: { f: [[-6, 6, 4, 9], [6, 12, 8, 1], [14, 18, 10, -6], [8, 14, 8, -17]], th: [[-.006, -.014, .020], [-.012, -.034, .046], [-.016, -.054, .062], [-.018, -.073, .072]] },
+  open: { f: [[-4, 5, 3, 12], [-2, 5, 3, 3], [0, 6, 4, -7], [2, 8, 5, -19]], th: [[-.006, -.014, .020], [-.010, -.030, .048], [-.012, -.044, .070], [-.012, -.058, .088]] },
+};
+export function hand(pose, sg, extra = null) {
+  const H = HANDS[pose], ch = H.f.map(([a, b, c, sp], k) => { const [o, L, r] = FING[k], P = [o]; let g = 0; [a, b, c].forEach((q, i) => { g += q * D; const d = [-Math.sin(g), -Math.cos(g), Math.sin(sp * D) * Math.cos(g)]; P.push(v3.mad(P[i], v3.unit(d), L[i])); }); return { P, r }; });
+  const f = p => { let d = sd.cap(p, [0, .035, 0], [0, -.012, 0], .0190, .0200); for (const c of ch) d = sd.min(d, sd.cap(p, [-.001, -.006, c.P[0][2] * .62], c.P[0], .0135, .0112), .014); d = sd.min(d, sd.ell(p, [-.008, -.036, .012], [.013, .026, .018]), .012); let g = 1; for (const { P, r } of ch) { let q = sd.cap(p, P[0], P[1], r * 1.04, r); q = sd.min(q, sd.cap(p, P[1], P[2], r, r * .93), .002); q = sd.min(q, sd.cap(p, P[2], P[3], r * .93, r * .76), .002); g = Math.min(g, q); } d = sd.min(d, g, .0055); const T = H.th; let t = sd.cap(p, T[0], T[1], .0135, .0110); t = sd.min(t, sd.cap(p, T[1], T[2], .0104, .0092), .003); t = sd.min(t, sd.cap(p, T[2], T[3], .0092, .0074), .003); return sd.min(d, t, .006); };
+  const S = new Soup(); nets(S, [-.105, -.185, -.062], [.040, .034, .105], .0030, f, () => MAT.skin, () => .8); if (sg < 0) for (let q = 0; q < S.count; q++) { S.p[q * 3] *= -1; S.n[q * 3] *= -1; } return S;
+}
+export const GRIP = [-.030, -.068, 0]; // where a handle passes through the closed hand (left-hand coordinates)
+export function mallet() { // along +z of the hand: a turned stick with a felt head, a gold band at the joint
+  const S = new Soup(), c = [GRIP[0] * -1, GRIP[1], 0], tube = (P, m, lw = 1) => { const b = S.count; S.grid(P.length, 20, m, (i, j) => { const a = j / 20 * TAU, [z, r] = P[i]; return [[c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, z], [Math.cos(a), Math.sin(a), 0], lw]; }, true); S.smooth(b); let k = 0; for (let q = b; q < S.count; q++) k += S.n[q * 3] * (S.p[q * 3] - c[0]) + S.n[q * 3 + 1] * (S.p[q * 3 + 1] - c[1]); if (k < 0) for (let q = b * 3; q < S.n.length; q++) S.n[q] *= -1; };
+  tube([[-.085, .001], [-.084, .013], [-.070, .0145], [-.05, .0118], [.12, .0112], [.31, .0125], [.312, .001]], MAT.wood); tube([[.285, .001], [.286, .019], [.306, .019], [.307, .001]], MAT.gold, .7);
+  tube([[.300, .001], [.302, .024], [.312, .040], [.330, .049], [.372, .0515], [.408, .047], [.424, .036], [.432, .020], [.434, .001]], MAT.felt); return S;
+}
+export const MALLET_TIP = [GRIP[0] * -1, GRIP[1], .372];
+// ---- sneakers --------------------------------------------------------------
+export function shoe(sg) {
+  const S = new Soup(), up = p => { let d = sd.ell(p, [0, -.042, .105], [.0385, .030, .078]); d = sd.min(d, sd.ell(p, [0, -.030, .020], [.0345, .046, .074]), .030); d = sd.min(d, sd.cap(p, [0, -.02, -.012], [0, .040, -.014], .0345, .0325), .022); d = sd.min(d, sd.ell(p, [0, -.018, .066], [.026, .024, .040]), .02); d = sd.max(d, -(p[1] + .062), .004); return sd.max(d, p[1] - .034, .004); }, so = p => { const k = p[2] > .06 ? lerp(.039, .028, smooth((p[2] - .10) / .085)) : lerp(.034, .039, smooth((p[2] + .03) / .09)); return sd.box([p[0], p[1], p[2]], [0, -.066 + .010 * smooth((p[2] - .12) / .07), .060], [k, .0125, .124], .011); };
+  nets(S, [-.052, -.09, -.075], [.052, .045, .20], .0046, p => Math.min(up(p), so(p)), (p, n) => so(p) < up(p) - .0004 ? MAT.sole : p[2] < -.030 && p[1] > -.046 && p[1] < .012 ? MAT.bag : Math.abs(p[2] - .045 - (p[1] + .03) * .55) < .0085 && p[1] < .004 && Math.abs(n[0]) > .35 ? MAT.trim : MAT.shoe, () => .9);
+  // laces
+  for (let k = 0; k < 4; k++) { const z = .050 + k * .017, y = -.0005 - k * .0075; S.grid(7, 8, MAT.sole, (i, j) => { const u = i / 6 * 2 - 1, a = j / 8 * TAU, c = [u * .021, y + .0062 * (1 - u * u) + .0035, z]; return [[c[0], c[1] + Math.sin(a) * .0042, c[2] + Math.cos(a) * .0056], [0, Math.sin(a), Math.cos(a)], .6]; }, true); }
+  return S;
+}
+export function ankle() { const S = new Soup(), r = curve([[-.405, .0315], [-.37, .0305], [-.33, .032], [-.26, .040], [-.18, .046]]); for (const [a, b, m, e] of [[-.12, -.405, MAT.pant, 0]]) { S.grid(8, 20, m, (i, j) => { const y = lerp(a, b, i / 7), f = j / 20 * TAU, q = r(y) + e; return [[Math.sin(f) * q, y, Math.cos(f) * q * 1.06 - .006], [Math.sin(f), 0, Math.cos(f)], .8]; }, true); } return S; }
+// ---- simulated cloth drawn as a thin solid ---------------------------------
+const CR = u => { const a = u * u, b = a * u; return [.5 * (-b + 2 * a - u), .5 * (3 * b - 5 * a + 2), .5 * (-3 * b + 4 * a + u), .5 * (b - a)]; };
+export class Cloth {
+  constructor(rows, cols, closed, { up = 2, th = .0016, out = MAT.cloth, inn = MAT.lining, lw = () => 1, uv = false, flip = false } = {}) {
+    Object.assign(this, { rows, cols, closed, up, th, flip }); const R = this.R = (rows - 1) * up + 1, C = this.C = closed ? cols * up : (cols - 1) * up + 1, S = this.s = new Soup(); this.h = new Float32Array(R * C * 6);
+    for (const [m, z] of [[out, flip ? 1 : -1], [inn, flip ? -1 : 1]]) S.grid(R, C, m, (i, j) => { const a = j / C * TAU, e = closed ? [Math.sin(a), 0, Math.cos(a)] : [0, 0, 1], sg = closed ? (z === (flip ? -1 : 1) ? -1 : 1) : z; return [closed ? [Math.sin(a) * (1 + sg * .01), -i * .1, Math.cos(a) * (1 + sg * .01)] : [j * .01, i * .01, z * .001], v3.mul(e, sg), lw(i / (R - 1), j / C), uv ? j / (C - 1) : -9, uv ? i / (R - 1) : -9]; }, closed);
+    const n = R * C, jn = (a, b) => S.i.push(a, b, a + n, b, b + n, a + n); for (let j = 0; j < (closed ? C : C - 1); j++) { jn(j, (j + 1) % C); jn((R - 1) * C + j, (R - 1) * C + (j + 1) % C); } if (!closed) for (let i = 0; i < R - 1; i++) { jn(i * C, (i + 1) * C); jn(i * C + C - 1, (i + 1) * C + C - 1); }
+    this.P = new Float32Array(R * C * 3); this.Q = new Float32Array(R * cols * 3);
+  }
+  put(part, x, ids) {
+    const { rows, cols, closed, up, R, C, P, Q, th } = this, { pos, nor, hul } = part, n = R * C;
+    for (let i = 0; i < R; i++) { const i0 = Math.min(rows - 2, Math.floor(i / up)), w = CR(i / up - i0), r = [Math.max(0, i0 - 1), i0, i0 + 1, Math.min(rows - 1, i0 + 2)]; for (let j = 0; j < cols; j++) for (let k = 0; k < 3; k++) { let s = 0; for (let m = 0; m < 4; m++) s += w[m] * x[ids[r[m] * cols + j] * 3 + k]; Q[(i * cols + j) * 3 + k] = s; } }
+    for (let j = 0; j < C; j++) { const j0 = closed ? Math.floor(j / up) : Math.min(cols - 2, Math.floor(j / up)), w = CR(j / up - j0), c = closed ? [(j0 + cols - 1) % cols, j0 % cols, (j0 + 1) % cols, (j0 + 2) % cols] : [Math.max(0, j0 - 1), j0, j0 + 1, Math.min(cols - 1, j0 + 2)]; for (let i = 0; i < R; i++) for (let k = 0; k < 3; k++) { let s = 0; for (let m = 0; m < 4; m++) s += w[m] * Q[(i * cols + c[m]) * 3 + k]; P[(i * C + j) * 3 + k] = s; } }
+    const g = (i, j) => (i * C + j) * 3, sgn = this.flip ? -1 : 1;
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
+      const a = g(i, j), jl = closed ? (j + C - 1) % C : Math.max(0, j - 1), jr = closed ? (j + 1) % C : Math.min(C - 1, j + 1), L = g(i, jl), Rr = g(i, jr), U = g(Math.max(0, i - 1), j), Dn = g(Math.min(R - 1, i + 1), j), ux = P[Rr] - P[L], uy = P[Rr + 1] - P[L + 1], uz = P[Rr + 2] - P[L + 2], vx = P[Dn] - P[U], vy = P[Dn + 1] - P[U + 1], vz = P[Dn + 2] - P[U + 2]; let nx = (uz * vy - uy * vz) * sgn, ny = (ux * vz - uz * vx) * sgn, nz = (uy * vx - ux * vy) * sgn, l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      for (let s = 0; s < 2; s++) { const q = a + s * n * 3, e = s ? -1 : 1; pos[q] = P[a] + nx * th * e; pos[q + 1] = P[a + 1] + ny * th * e; pos[q + 2] = P[a + 2] + nz * th * e; nor[q] = nx * e; nor[q + 1] = ny * e; nor[q + 2] = nz * e;
+        let hx = nx * e, hy = ny * e, hz = nz * e; if (i === R - 1 || i === 0) { const d = i ? 1 : -1, m = Math.hypot(vx, vy, vz) || 1; hx += vx / m * d * 1.4; hy += vy / m * d * 1.4; hz += vz / m * d * 1.4; } if (!closed && (j === 0 || j === C - 1)) { const d = j ? 1 : -1, m = Math.hypot(ux, uy, uz) || 1; hx += ux / m * d * 1.4; hy += uy / m * d * 1.4; hz += uz / m * d * 1.4; } hul[q] = hx; hul[q + 1] = hy; hul[q + 2] = hz; }
+    } part.touch();
+  }
+}

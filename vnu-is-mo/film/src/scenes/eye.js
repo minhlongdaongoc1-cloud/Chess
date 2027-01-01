@@ -1,14 +1,14 @@
 // S1 (bars 1-4): the eye opens; iris becomes the O of "MỞ"; we fall through the pupil.
 import { T, W, H, BEAT, TAU, clamp, lerp, inv, E, seg, spring, hit, keys, smooth, smoother, rng, fbm1, noise1, amp, C, rgba, mixHex } from '../core.js';
-import { layer, blit, pass, mat, set, OVER } from '../gl.js';
-import { curvePath, polyPath, sample, normals, ink, ribbon, taperTip, star4, clip, lin, rad, lerpPts } from '../draw.js';
-import * as Ty from '../type.js'; import { lac } from '../lac.js';
+import { layer } from '../gl.js';
+import { curvePath, polyPath, sample, normals, ink, ribbon, glint, clip, lin, rad } from '../draw.js';
+import * as Ty from '../type.js'; import { lac } from '../lac.js'; import * as FA from '../g3/face.js';
 
-const UP = [[-522, 196], [-432, 6], [-262, -204], [4, -300], [276, -252], [458, -92], [560, 84]];
-const UC = [[-522, 196], [-402, 292], [-202, 352], [40, 364], [290, 322], [462, 218], [560, 104]];
-const LO = [[-522, 196], [-392, 304], [-192, 364], [50, 376], [290, 332], [460, 222], [560, 84]];
 const IR = { x: 10, y: 16, rx: 298, ry: 350 };
 let fib, glyph;
+// the eye is the very one of her face, 4.550 pixels to the head height
+const KX = IR.rx / .0655, O0 = [IR.x + .004 * KX, IR.y - .001 * KX], TC = Math.cos(.035), TS = Math.sin(.035), px = ([x, y]) => [O0[0] + KX * (x * TC - y * TS), O0[1] - KX * (x * TS + y * TC)];
+const lidPath = o => { const { up, lo } = FA.lids({ open: o, joy: 0 }), p = new Path2D(); curvePath(up.map(px), false, .5, p); curvePath(lo.map(px).reverse(), false, .5, p, false); p.closePath(); return p; };
 
 function polar(cmds, cx, cy, which) {          // radius(theta) of a glyph contour around a centre
   const cs = []; let cur, px, py;
@@ -42,9 +42,9 @@ export const ell = (a, rx, ry) => 1 / Math.sqrt((Math.cos(a) / rx) ** 2 + (Math.
 
 // iris painted inside radius functions; g = 0 natural eye, 1 = letter O
 export function iris(ctx, cx, cy, fo, fi, t, g, dil, flare = 0) {
-  const R = 262, out = ringPath(cx, cy, fo);
+  const out = ringPath(cx, cy, fo);
   clip(ctx, out, () => {
-    ctx.fillStyle = lin(ctx, 0, cy - 310, 0, cy + 310, [[0, '#071330'], [.24, '#0d2c68'], [.50, '#176ab8'], [.70, '#2fa9dc'], [.86, '#86dcee'], [.95, '#ffd98c'], [1, '#f8b040']]); ctx.fillRect(cx - 460, cy - 460, 920, 920);
+    ctx.fillStyle = lin(ctx, 0, cy - 310, 0, cy + 310, [[0, '#071330', '#0a1a48'], [.24, '#0d2c68', '#103f8c'], [.50, '#176ab8', '#1b7ccb'], [.70, '#2fa9dc', '#35b2e4'], [.86, '#86dcee', '#7fe3f0'], [.95, '#ffd98c', '#c8faf0'], [1, '#f8b040', '#e8fff0']].map(([u, o, e]) => [u, mixHex(e, o, g)])); ctx.fillRect(cx - 460, cy - 460, 920, 920);
     ctx.save(); ctx.translate(cx, cy);
     const spin = t * .05;
     for (const f of fib) {
@@ -56,7 +56,7 @@ export function iris(ctx, cx, cy, fo, fi, t, g, dil, flare = 0) {
     ctx.beginPath(); const N = 64; for (let i = 0; i <= N * 2; i++) { const a = i / (N * 2) * TAU, k = (i / (N * 2) * 180 | 0) % 180, ri = fi(k, k / 180 * TAU), q = ri * (i % 2 ? 1.10 + .05 * flare : 1.36 + .16 * noise1(i * 1.7 + t * .8) + flare * (.30 + .22 * Math.sin(i * 2.4))); ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath();
     ctx.fillStyle = rad(ctx, 0, 0, 100, 250 + 90 * flare, [[0, '#FFE3A0'], [.5, rgba('#F8B040', .85)], [1, rgba('#F8B040', 0)]]); ctx.fill(); ctx.restore();
     // limbal ring and lid shadow with a hard cel edge
-    ctx.lineWidth = lerp(46, 20, g); ctx.strokeStyle = '#050d22'; ctx.stroke(out); ctx.lineWidth = lerp(86, 34, g); ctx.strokeStyle = rgba('#071a3f', .42); ctx.stroke(out);
+    ctx.lineWidth = lerp(46, 20, g); ctx.strokeStyle = '#050d22'; ctx.stroke(out); ctx.lineWidth = lerp(88, 34, g); ctx.strokeStyle = rgba(mixHex('#0c4fae', '#071a3f', g), .46); ctx.stroke(out);
     ctx.globalAlpha = 1 - g; ctx.fillStyle = rgba('#030a1e', .62); ctx.beginPath(); ctx.moveTo(cx - 460, cy - 460); ctx.lineTo(cx + 460, cy - 460); ctx.lineTo(cx + 460, cy - 96); ctx.quadraticCurveTo(cx + 40, cy - 214, cx - 460, cy - 60); ctx.fill(); ctx.globalAlpha = 1;
     // caustic crescent
     ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rad(ctx, cx + 20, cy + 190, 10, 210, [[0, rgba('#FFE0A0', .42)], [.5, rgba('#ffcf70', .16)], [1, rgba('#ffcf70', 0)]]); ctx.fillRect(cx - 460, cy - 100, 920, 560); ctx.globalCompositeOperation = 'source-over';
@@ -64,12 +64,9 @@ export function iris(ctx, cx, cy, fo, fi, t, g, dil, flare = 0) {
 }
 
 export function highlights(ctx, cx, cy, t, k) {
-  const pop = d => clamp(spring(t - T(2) - d, 3.4, .5), 0, 1.4) * k;
-  ctx.save(); ctx.translate(cx - 128, cy - 142); ctx.rotate(-.14); ctx.scale(pop(.05), pop(.05));
-  // the big catch-light is the louvred facade of HT1, bent by the cornea
-  ctx.fillStyle = '#ffffff'; const w = 208, h = 196, nb = 5; for (let i = 0; i < nb; i++) { const u0 = i / nb, u1 = (i + 1) / nb, f = u => Math.sin(Math.PI * (u * .86 + .07)) ** .55, sh = .44 * (w / nb) * Math.sin(Math.PI * clamp((t - T(2, 4) + .04 - i * .035) / .26)), x0 = (u0 - .5) * w + 3 + sh, x1 = (u1 - .5) * w - 3 - sh; ctx.beginPath(); ctx.moveTo(x0, -h / 2 * f(u0 + .02)); ctx.quadraticCurveTo((x0 + x1) / 2, -h / 2 * f((u0 + u1) / 2) - 3, x1, -h / 2 * f(u1 - .02)); ctx.lineTo(x1, h / 2 * f(u1 - .02)); ctx.quadraticCurveTo((x0 + x1) / 2, h / 2 * f((u0 + u1) / 2) + 3, x0, h / 2 * f(u0 + .02)); ctx.fill(); }
-  ctx.restore();
-  ctx.save(); ctx.translate(cx + 142, cy + 158); ctx.scale(pop(.12), pop(.12)); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 0, 36, 30, -.5, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(-54, 50, 12, 0, TAU); ctx.fill(); ctx.restore();
+  const pop = (d, f = 3.4, z = .5) => clamp(spring(t - T(2) - d, f, z), 0, 1.4) * k, dot = (x, y, rx, ry, r, s, a = 1) => { if (s <= 0) return; ctx.save(); ctx.translate(cx + x, cy + y); ctx.rotate(r); ctx.scale(s, s); ctx.fillStyle = rgba('#ffffff', a); ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.fill(); ctx.restore(); }, j = .05 * Math.sin((t - T(2)) * 26) * Math.exp(-(t - T(2)) * 3.2), q = 1 + .05 * hit(t, T(2, 3), .14) + .08 * hit(t, T(2, 4), .16);
+  { const s = pop(.04) * q; if (s > 0) { ctx.save(); ctx.translate(cx - 104, cy - 138); ctx.rotate(.30); ctx.scale(s * (1 + j), s * (1 - j)); ctx.fillStyle = lin(ctx, -30, -100, 46, 116, [[0, '#ffffff'], [.62, '#ffffff'], [1, '#cfe3ff']]); ctx.beginPath(); ctx.ellipse(0, 0, 92, 112, 0, 0, TAU); ctx.fill(); ctx.restore(); } }
+  dot(118, 168, 44 * (1 - j), 52 * (1 + j), .30, pop(.11) * q); dot(-142, 62, 18, 23, .2, pop(.17) * q, .9); dot(64, 232, 13, 16, .3, pop(.20) * q, .85);
 }
 
 // what the eye sees first: light runs out through the iris on the plucked notes, then nine Lạc birds cross the curve of the cornea
@@ -86,36 +83,51 @@ function sight(ctx, cx, cy, fo, fi, t, k) {
   });
 }
 
-const HAIR = (() => { // root x, tip dx, tip y, width, bend, layer, sway phase
-  const o = [], r = rng(31);
-  const L = [[-980, 150, -30, 210, -90], [-820, 190, -120, 190, -70], [-640, 210, -210, 170, -60], [-470, 200, -270, 150, -40], [-300, 170, -300, 150, -30], [-130, 130, -318, 140, -20], [30, 100, -306, 150, 10], [200, 90, -262, 160, 20], [370, 130, -170, 170, 30], [540, 170, 40, 180, 50], [700, 190, 330, 190, 70], [860, 170, 620, 210, 90], [1010, 120, 860, 230, 80]];
-  L.forEach((l, i) => { o.push({ x: l[0], dx: l[1], y: l[2], w: l[3], b: l[4], ph: i * .7, z: i % 2 }); o.push({ x: l[0] + 60 + r() * 60, dx: l[1] * .9 + r() * 60, y: l[2] - 40 + r() * 130, w: l[3] * .34, b: l[4] * 1.3, ph: i * .7 + 1.3, z: 2 }); });
-  return o;
-})();
-// the halo of light every anime head wears: one toothed band, bent round the skull, cut again by each lock
-function gleam(ctx, rb, h) {
-  const m = rb.mid, ring = x => -452 + 250 * (x / 1000) ** 2, r = rng(Math.round(h.x * 7 + 9000)); let c = 1; for (let i = 1; i < m.length - 2; i++) { const a = m[i][1] - ring(m[i][0]), b = m[i + 1][1] - ring(m[i + 1][0]); if (a <= 0) c = i + clamp(a / (a - b)); }
-  const l = Math.floor(c), step = Math.hypot(m[l + 1][0] - m[l][0], m[l + 1][1] - m[l][1]), at = (e, d) => { const q = clamp(c + d / step, 0, m.length - 1.001), i = Math.floor(q), u = q - i, w = h.w * 1.06 * (1 - (q / m.length) ** 2.4); return [lerp(m[i][0], m[i + 1][0], u) + lerp(rb.nm[i][0], rb.nm[i + 1][0], u) * e * w, lerp(m[i][1], m[i + 1][1], u) + lerp(rb.nm[i][1], rb.nm[i + 1][1], u) * e * w]; };
-  const n = Math.max(2, Math.round(h.w / 27)), T0 = [], B0 = []; for (let k = 0; k <= n * 2; k++) { const s = .55 + .9 * r(); T0.push(k % 2 ? -44 * s : -6); B0.push(k % 2 ? 92 * s : 20 + 10 * r()); }
-  for (const [f, dy, col, al] of [[1, 0, '#3f76c4', .90], [.50, -3, '#97c4f6', .92]]) { const p = new Path2D(), N = n * 2; for (let k = 0; k <= N; k++) { const q = at(k / N - .5, T0[k] * f + dy); k ? p.lineTo(...q) : p.moveTo(...q); } for (let k = N; k >= 0; k--) p.lineTo(...at(k / N - .5, B0[k] * f + dy)); p.closePath(); ctx.fillStyle = rgba(col, al); ctx.fill(p); }
-}
-function hair(ctx, t, gust, shadow) {
-  const S = [...HAIR].sort((a, b) => a.z - b.z);
-  for (const h of S) {
-    const sw = (Math.sin(t * 1.35 + h.ph) * 16 + Math.sin(t * 2.3 + h.ph * 2) * 7) + gust * (70 + h.ph * 10), top = -900;
-    const P = [[h.x, top], [h.x + h.dx * .16 + h.b * .5, lerp(top, h.y, .42)], [h.x + h.dx * .55 + h.b * .6 + sw * .35, lerp(top, h.y, .78)], [h.x + h.dx + sw, h.y - gust * 60]];
-    const rb = ribbon(P, h.w, taperTip(.1, .8), 30);
-    if (shadow) { ctx.save(); ctx.translate(-26, 44); ctx.fillStyle = shadow; ctx.fill(rb.path); ctx.restore(); continue; }
-    ctx.fillStyle = lin(ctx, 0, -760, 0, h.y, [[0, '#0a1326'], [.55, '#12213f'], [1, h.z === 2 ? '#2b4a78' : '#1b3259']]); ctx.fill(rb.path);
-    clip(ctx, rb.path, () => {
-      gleam(ctx, rb, h);
-      const m = rb.mid; ctx.strokeStyle = rgba('#070d1b', .55); ctx.lineWidth = 3;
-      for (const o of [-.28, .05, .3]) { ctx.beginPath(); m.forEach((q, i) => { const e = h.w * o * (1 - (i / m.length) ** 2.4); i ? ctx.lineTo(q[0] + rb.nm[i][0] * e, q[1] + rb.nm[i][1] * e) : ctx.moveTo(q[0] + rb.nm[i][0] * e, q[1] + rb.nm[i][1] * e); }); ctx.stroke(); }
+// fringe: root x, tip x, tip y, width, bow, layer. Heavy lens-shaped locks in the cut of her own fringe, loose hairs between them
+const LOCKS = [[-1150, -930, 470, 330, -60, 0], [-960, -684, 196, 310, -50, 1], [-800, -592, -84, 150, -40, 0], [-660, -396, -26, 275, -46, 1], [-470, -258, -236, 150, -30, 0], [-350, -126, -206, 255, -28, 1], [-170, 34, -326, 160, -12, 0], [-34, 172, -250, 275, 2, 1], [176, 322, -318, 150, 14, 0], [268, 478, -40, 232, 34, 1], [486, 640, 78, 165, 46, 0], [620, 812, 330, 285, 68, 1], [850, 930, 640, 280, 84, 0], [1010, 1075, 980, 340, 90, 1], [-880, -632, 92, 46, -50, 2], [-560, -292, -128, 38, -30, 2], [-84, 104, -214, 32, 0, 2], [420, 604, -8, 40, 40, 2], [590, 764, 190, 44, 56, 2], [770, 880, 500, 50, 80, 2]].map(([x, tx, ty, w, b, z], i) => ({ x, tx, ty, w, b, z, i, ph: i * .83 }));
+const LENS = u => { const a = clamp((u - .30) / .70); return (1 - a ** 1.9) ** .96; }, ROOT = -900, RING = x => -430 + 200 * (x / 1000) ** 2;
+// a breath of wind runs down every lock; when the eye opens the whole fringe is thrown and swings back
+const kick = t => { const q = t - T(2) + .02; return q < 0 ? 0 : Math.exp(-q * 2.7) * Math.sin(q * 8.2) * 1.15; };
+function strand(h, t) { const g = kick(t), at = u => { const a = u * u, s = (Math.sin(t * 1.9 - u * 1.5 + h.ph) * 17 + Math.sin(t * 3.1 - u * 2.1 + h.ph * 2.3) * 7) * a + g * (88 + 22 * Math.sin(h.ph * 2)) * a; return [lerp(h.x, h.tx, u ** 1.7) + h.b * Math.sin(Math.PI * u) + s, lerp(ROOT, h.ty, u) - Math.abs(g) * 46 * a]; }; return ribbon([0, .2, .4, .6, .8, 1].map(at), h.w, LENS, 44); }
+function hair(ctx, t, shadow) {
+  for (const h of [...LOCKS].sort((a, b) => a.z - b.z)) {
+    const rb = strand(h, t), m = rb.mid, n = m.length - 1, off = (i, e) => { const w = h.w * LENS(i / n) * e; return [m[i][0] + rb.nm[i][0] * w, m[i][1] + rb.nm[i][1] * w]; }, line = (e0, e1, a, b) => { const o = []; for (let i = Math.round(a * n); i <= Math.round(b * n); i++) o.push(off(i, lerp(e0, e1, i / n))); return o; };
+    if (shadow) { ctx.save(); ctx.translate(-34, 58); ctx.fillStyle = shadow; ctx.fill(rb.path); ctx.restore(); continue; }
+    const fine = h.z === 2; ctx.fillStyle = lin(ctx, 0, -620, 0, h.ty, [[0, '#151c48'], [.55, h.z ? '#262f68' : '#1e2758'], [1, h.z ? '#3a4a90' : '#2c3974']]); ctx.fill(rb.path);
+    if (!fine) clip(ctx, rb.path, () => {
+      const pen = (e, a, b, w, c, q = .5) => ink(ctx, line(e, e * .45, a, b), w, c, { smoothPts: false, prof: u => Math.sin(Math.PI * clamp(u, .02, .98)) ** q });
+      ctx.fillStyle = rgba('#121840', .78); ctx.fill(polyPath([...line(-.20, -.06, 0, 1), ...line(-.75, -.75, 0, 1).reverse()])); // the side turned from the light
+      pen(.33, .1, .90, 4, rgba('#0a0e28', .75)); pen(.10, .25, .97, 5, rgba('#0a0e28', .75)); pen(-.12, .1, .84, 4, rgba('#0a0e28', .7)); pen(-.34, .3, .95, 4, rgba('#0a0e28', .7)); pen(.22, .45, .96, 5, rgba('#5b70c6', .6)); pen(.425, .34, .95, 9, rgba('#7e97ea', .66), .8);
+      // the ring of light round her crown: needles along the hair, only on the lit half of every lock
+      let c = 1; for (let i = 1; i < n; i++) if (m[i][1] - RING(m[i][0]) <= 0) c = i; const r = rng(h.i * 17 + 5), st = Math.hypot(m[c + 1][0] - m[c][0], m[c + 1][1] - m[c][1]), q = (e, d) => { const f = clamp(c + d / st, 0, n - .001), i = Math.floor(f), A = off(i, e), B = off(i + 1, e); return [lerp(A[0], B[0], f - i), lerp(A[1], B[1], f - i)]; };
+      const N = Math.max(3, Math.round(h.w / 34)), cutAt = Array.from({ length: N + 1 }, (_, i) => lerp(.47, -.15, clamp((i + (i && i < N ? .7 * (r() - .5) : 0)) / N))), mid = k => 1 - (2 * (k + .5) / N - 1) ** 2, teeth = Array.from({ length: N }, (_, k) => ({ up: 22 + 30 * mid(k) + 34 * r(), dn: (30 + 52 * mid(k) + 30 * r()) * (r() > .7 ? 1.7 : 1) }));
+      const band = (k, e0, e1, base) => { const X = e => lerp(e0, e1, (e - .47) / -.62), p = new Path2D(), go = (a, b, d, v) => { const x = (a + b) / 2; p.quadraticCurveTo(...q(lerp(a, x, .72), lerp(v, d, .30)), ...q(x, d)); p.quadraticCurveTo(...q(lerp(b, x, .72), lerp(v, d, .30)), ...q(b, v)); }; p.moveTo(...q(X(cutAt[0]), -base)); for (let i = 0; i < N; i++) go(X(cutAt[i]), X(cutAt[i + 1]), -base - teeth[i].up * k, -base); for (let i = N - 1; i >= 0; i--) { if (i === N - 1) p.lineTo(...q(X(cutAt[N]), base)); go(X(cutAt[i + 1]), X(cutAt[i]), base + teeth[i].dn * k, base); } p.closePath(); return p; };
+      ctx.fillStyle = '#4c68cf'; ctx.fill(band(1, .47, -.15, 15)); ctx.fillStyle = '#86a2f2'; ctx.fill(band(.56, .44, -.04, 9)); ctx.fillStyle = '#dbe6ff'; ctx.fill(band(.26, .38, .10, 4));
     });
-    ctx.strokeStyle = '#060c19'; ctx.lineWidth = 3.2; ctx.stroke(rb.path);
+    ctx.strokeStyle = '#090c20'; ctx.lineWidth = fine ? 3.4 : 5.5; ctx.lineJoin = 'round'; ctx.stroke(rb.path);
   }
 }
 
+// lash line: one heavy brush stroke along the lid, flicked out past the corner, wedge lashes growing out of its outer half
+function lashes(ctx, o, t, top = false) { // top: only the stroke, for what shows through the fringe
+  const { up, lo } = FA.lids({ open: Math.max(0, o), joy: 0 }), U = up.map(px), L = lo.map(px), k = clamp(o), I = U[0], C = U[6], Z = L[6], N = 84, sp = sample([[I[0] - lerp(16, 8, k), I[1] + lerp(-14, 30, k)], ...U], N), nn = normals(sp), W = lerp(52, 80, k);
+  const w = u => W * Math.sin(Math.PI * clamp(u * .66)) ** 1.3 * clamp(u / .05), A = sp.map((q, i) => [q[0] - nn[i][0] * w(i / N), q[1] - nn[i][1] * w(i / N)]), e = Math.round(lerp(.975, .86, k) * N), tip = [C[0] + lerp(146, 172, k), C[1] + lerp(-74, -84, k)], tg = [sp[e + 1][0] - sp[e - 1][0], sp[e + 1][1] - sp[e - 1][1]], tl = lerp(54, 128, k) / Math.hypot(...tg);
+  if (!top) {
+    const fold = k < .25 ? [[-.072, -.006], [-.020, -.022], [.044, -.016], [.100, .012]] : [[-.064, lerp(.02, .082, o)], [-.018, lerp(.04, .1125, o)], [.040, lerp(.035, .1115, o)], [.094, lerp(.01, .0750, o)]]; ink(ctx, fold.map(px), 17, rgba('#a8524c', k < .25 ? .75 * (1 - smooth(inv(.12, .25, k))) : .95 * smooth(inv(.25, .45, k))), { n: 34, prof: u => Math.sin(Math.PI * clamp(u, .01, .99)) ** .6 }); // fold of the lid
+    if (k > .1) { // lower lid, from corner to corner, and its lashes
+      const a = smooth(inv(.1, .5, k)), Lp = sample([[I[0] - 2, I[1] + 8 * k], ...L.slice(1)], 60); ink(ctx, Lp, 15, rgba('#5b2a3c', a), { smoothPts: false, prof: u => (.30 + .70 * u ** 1.5) * clamp(u / .04 + .15) });
+      for (const [u, l] of [[.50, 22], [.585, 32], [.67, 43], [.755, 52], [.84, 50]]) { const q = Lp[Math.round(u * 60)], b = lerp(1.35, .55, (u - .5) / .36); ink(ctx, [q, [q[0] + Math.cos(b) * l * .6, q[1] + Math.sin(b) * l * .6], [q[0] + Math.cos(b - .35) * l * 1.1, q[1] + Math.sin(b - .35) * l * 1.1]], 14, rgba('#4a2238', a), { n: 10, prof: v => 1 - v }); }
+    }
+    // lashes first, so the stroke sits on their roots
+    for (const [list, LL, WW] of [[[.52, .605, .69, .77, .845, .915], 1, 46], [[.565, .65, .73, .81, .88], .60, 30]]) for (const u of list) {
+      const j = Math.round(u * N), b = [lerp(sp[j][0], A[j][0], .55), lerp(sp[j][1], A[j][1], .55)], tr = Math.sin(t * 31 + u * 20) * .05 * (t < T(2) ? smooth(inv(.8, 1.3, t)) : 0), a = lerp(lerp(2.0, .42, u - .12), lerp(-2.05, -.30, (u - .50) / .46), smooth(k)) + tr, l = (70 + 112 * Math.sin(Math.PI * clamp((u - .36) / .95)) ** 1.5) * LL + 34, bend = lerp(-.60, .55, smooth(k));
+      ink(ctx, [b, [b[0] + Math.cos(a) * l * .52, b[1] + Math.sin(a) * l * .52], [b[0] + Math.cos(a) * l * .66 + Math.cos(a + bend) * l * .40, b[1] + Math.sin(a) * l * .66 + Math.sin(a + bend) * l * .40]], WW + 12 * u, '#140f2c', { n: 18, prof: v => (1 - v) ** .95 });
+    }
+  }
+  ctx.fillStyle = lin(ctx, I[0], 0, tip[0], 0, [[0, '#7a3a4c'], [.12, '#2b1838'], [.28, '#140f2c'], [.80, '#140f2c'], [1, '#3a2144']]);
+  ctx.beginPath(); sp.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.lineTo(Z[0] - 6, Z[1] - 4); ctx.lineTo(Z[0] + 5, Z[1] + 13 * k); ctx.quadraticCurveTo(C[0] + lerp(30, 48, k), C[1] + lerp(-34, 2, k), ...tip); ctx.quadraticCurveTo(A[e][0] + tg[0] * tl, A[e][1] + tg[1] * tl, ...A[e]); for (let i = e - 1; i >= 0; i--) ctx.lineTo(...A[i]); ctx.closePath(); ctx.fill();
+  ink(ctx, sp.slice(24, 62).map((q, i) => { const a = A[i + 24]; return [lerp(q[0], a[0], .60), lerp(q[1], a[1], .60)]; }), 15 * (.4 + .6 * k), rgba('#5a55a8', .9), { smoothPts: false }); // a cool sheen on it
+}
 export function openness(t) {
   const tr = t < T(2) ? .035 * smooth(inv(.85, 1.35, t)) * (1 + .5 * Math.sin(t * 40)) : 0; // lashes tremble before waking
   return tr + (t >= T(2) ? spring(t - T(2), 2.5, .56) : 0);
@@ -139,56 +151,32 @@ export function draw(t, target, skyTex) {
   ctx.save(); ctx.translate(camX, camY); ctx.scale(S, S); ctx.translate(-IR.x, -IR.y);
   const cx = IR.x + sac[0], cy = IR.y + sac[1];
   // radius functions, blended into the letterform (glyph is laid out at S = 760 for scale k0)
-  const gs = 1 / k0, wide = inv(1, 1.12, dil) * 8;
-  const fo = (k, a) => lerp(ell(a, IR.rx, IR.ry), glyph.outer[k] * gs, m), pr = lerp(.42, 1, m) * dil;
+  const gs = 1 / k0;
+  const fo = (k, a) => lerp(ell(a, IR.rx, IR.ry), glyph.outer[k] * gs, m);
   const fi = (k, a) => lerp(ell(a, IR.rx * .42 * dil, IR.ry * .42 * dil), glyph.inner[k] * gs * (1 + .05 * amp('trong', t)), m);
 
   if (face > .001) {
+    const squeeze = t < T(2) ? smooth(inv(T(2) - .17, T(2) - .03, t)) : 0; // the lids press together for a moment before they part
     ctx.save();
-    // --- skin
-    ctx.fillStyle = lin(ctx, -900, -700, 900, 800, [[0, '#f2c5aa'], [.5, '#fad9c3'], [1, '#ffe4d1']]); ctx.fillRect(-1400, -1000, 2800, 2000);
-    ctx.fillStyle = rad(ctx, 420, 640, 40, 620, [[0, rgba('#f58f7d', .55)], [1, rgba('#f58f7d', 0)]]); ctx.fillRect(-1400, -200, 2800, 1300);
-    // bridge of the nose and socket, flat cel shadow
-    ctx.fillStyle = rgba('#dd9b86', .55); ctx.fill(curvePath([[-1500, -900], [-820, -900], [-760, -420], [-700, -120], [-735, 160], [-800, 420], [-860, 760], [-1500, 900]], true));
-    ctx.fillStyle = rgba('#e3a48d', .5); ctx.fill(curvePath([[-760, -330], [-420, -470], [40, -540], [420, -470], [700, -230], [640, -120], [470, -300], [250, -410], [0, -446], [-280, -372], [-500, -170], [-640, 60]], true));
-    hair(ctx, t, .35 * hit(t, T(2), .5), rgba('#d08a78', .55));
-    // --- eyeball
-    const up = lerpPts(UC, UP, o), lo = lerpPts(LO.map(([x, y], i) => [x, y - (i > 0 && i < 6 ? 14 : 0)]), LO, clamp(o)), eye = new Path2D(); curvePath(up, false, .5, eye); curvePath([...lo].reverse(), false, .5, eye, false); eye.closePath();
-    const crease = 1 - .25 * clamp(o);
-    if (o > .02) clip(ctx, eye, () => {
-      ctx.fillStyle = lin(ctx, 0, -330, 0, 330, [[0, '#93a9cb'], [.30, '#cfdcec'], [.7, '#eef3f9'], [1, '#e4ebf5']]); ctx.fillRect(-700, -420, 1400, 860);
-      ctx.fillStyle = rgba('#e8a59a', .5); ctx.beginPath(); ctx.ellipse(-556, 182, 74, 44, .3, 0, TAU); ctx.fill();
-      ctx.save(); ctx.translate(cx, cy); ctx.scale(dil ** .25, dil ** .25); ctx.translate(-cx, -cy);
-      iris(ctx, cx, cy, fo, fi, t, m, dil, flare);
-      ctx.restore();
-      // hard shadow from the upper lid across the white
-      ctx.fillStyle = rgba('#5e78a8', .42); const sh = up.map(([x, y], i) => [x, y + 74 * Math.sin(i / 6 * Math.PI) + 18]); const p = new Path2D(); curvePath(up, false, .5, p); curvePath([...sh].reverse(), false, .5, p, false); p.closePath(); ctx.fill(p);
-    });
-    // --- lids, creases, lashes
-    const cr = up.map(([x, y], i) => [x * 1.02 + (i === 0 ? 34 : 0), y - lerp(20, 86, Math.sin((i + .4) / 6.8 * Math.PI)) * crease - (i === 0 ? -10 : 0)]);
-    ink(ctx, cr, 13, '#7a3a3a', { prof: u => Math.sin(Math.PI * clamp(u, .01, .99)) ** .5 });
-    ink(ctx, lo.slice(1), 9, '#5a2b33', { prof: u => .15 + .85 * u });
-    const lash = [...up.slice(0, 6), [lerp(592, 584, o), lerp(132, 2, o)], [lerp(706, 716, o), lerp(70, 44, o)]], sp = sample(lash, 84), nn = normals(sp), hO = [], w = u => 9 + 58 * Math.sin(Math.PI * clamp(u * .90 + .01)) ** 1.25 * (u > .80 ? lerp(1, .02, ((u - .80) / .20) ** .8) : 1);
-    sp.forEach((q, i) => hO.push([q[0] + nn[i][0] * -w(i / 84), q[1] + nn[i][1] * -w(i / 84)])); // band grows away from the eyeball
-    const corner = new Path2D(); corner.moveTo(...sp[60]); for (let i = 60; i < 73; i++) corner.lineTo(...sp[i]); corner.lineTo(up[6][0] + 2, up[6][1] + 2); corner.lineTo(...sample(up, 60)[52]); corner.closePath(); ctx.fillStyle = '#0a1024'; ctx.fill(corner);
-    ctx.fill(polyPath([...sp, ...hO.reverse()])); hO.reverse();
-    // thin blue sheen inside the band
-    const s0 = [], s1 = []; for (let i = 20; i <= 62; i++) { const e = Math.sin(Math.PI * (i - 20) / 42), k = w(i / 84); s0.push([sp[i][0] - nn[i][0] * k * .34, sp[i][1] - nn[i][1] * k * .34]); s1.push([sp[i][0] - nn[i][0] * k * (.34 + .24 * e), sp[i][1] - nn[i][1] * k * (.34 + .24 * e)]); }
-    ctx.fillStyle = '#2b4f90'; ctx.fill(polyPath([...s0, ...s1.reverse()]));
-    for (const [n0, u0, u1, LL, WW, sk] of [[9, .30, .92, 1, 44, 0], [8, .36, .88, .62, 26, .5]]) for (let i = 0; i < n0; i++) {
-      const u = lerp(u0, u1, (i + sk) / n0), j = Math.round(u * 84), b = [lerp(sp[j][0], hO[j][0], .8), lerp(sp[j][1], hO[j][1], .8)], tr = Math.sin(t * 31 + i) * 2.5 * (t < T(2) ? smooth(inv(.8, 1.3, t)) : 0);
-      const a = lerp(lerp(2.05, .35, u), lerp(-2.0, -.12, u), clamp(o)) + tr * .02, L = (58 + 108 * u ** 1.5) * LL * lerp(1.1, 1, o), bend = lerp(-.55, .62, clamp(o));
-      ink(ctx, [b, [b[0] + Math.cos(a) * L * .55, b[1] + Math.sin(a) * L * .55], [b[0] + Math.cos(a) * L * .72 + Math.cos(a - bend) * L * .34, b[1] + Math.sin(a) * L * .72 + Math.sin(a - bend) * L * .34]], WW + 10 * u, '#0a1024', { n: 16, prof: v => (1 - v) ** .9 });
-    }
-    for (let i = 0; i < 7; i++) { const q = sample(lo, 60)[31 + i * 4], a = lerp(1.9, .75, i / 6), L = 20 + i * 5; ink(ctx, [q, [q[0] + Math.cos(a) * L * .6, q[1] + Math.sin(a) * L * .6], [q[0] + Math.cos(a - .3) * L, q[1] + Math.sin(a - .3) * L]], 9, '#3a1f2c', { n: 8, prof: v => 1 - v }); }
+    // --- skin: flat, with a warm cheek
+    ctx.fillStyle = lin(ctx, -900, -500, 700, 700, [[0, '#fbd3bd'], [.35, '#ffe2cf'], [1, '#ffecdd']]); ctx.fillRect(-1500, -1000, 3000, 2000);
+    ctx.fillStyle = rad(ctx, 210, 590, 20, 620, [[0, rgba('#ff8f83', .58)], [.5, rgba('#ff9a8b', .26)], [1, rgba('#ff9a8b', 0)]]); ctx.fillRect(-1500, -100, 3000, 1200);
+    for (let i = -1; i <= 1; i++) ink(ctx, [[236 + i * 78 + 20, 424], [236 + i * 78 - 20, 494]], 14, rgba('#e0584f', .46), { n: 10 });
+    hair(ctx, t, rgba('#efac96', .95));
+    // --- the eye, lids and lashes drawn by the same hand as her face
+    const B = ctx.getTransform(); if (squeeze) { ctx.translate(0, 9 * squeeze); ctx.translate(40, 300); ctx.scale(1 - .018 * squeeze, 1 + .05 * squeeze); ctx.translate(-40, -300); }
+    if (o > .07) clip(ctx, lidPath(Math.max(0, o)), () => { ctx.save(); ctx.setTransform(B);
+      ctx.fillStyle = lin(ctx, 0, -360, 0, 330, [[0, '#aab7e2'], [.34, '#dfe6f8'], [.62, '#ffffff'], [1, '#f3f5ff']]); ctx.fillRect(-700, -460, 1400, 900);
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(dil ** .25, dil ** .25); ctx.translate(-cx, -cy); iris(ctx, cx, cy, fo, fi, t, m, dil, flare); ctx.restore(); ctx.restore();
+      const { up, lo } = FA.lids({ open: Math.max(0, o), joy: 0 }), U = sample(up.map(px), 40), sh = new Path2D(); U.forEach((q, i) => i ? sh.lineTo(...q) : sh.moveTo(...q)); for (let i = 40; i >= 0; i--) sh.lineTo(U[i][0], U[i][1] + (20 + 84 * Math.sin(Math.PI * i / 40) ** .7) * clamp(o)); sh.closePath(); ctx.fillStyle = rgba('#3a3f86', .36); ctx.fill(sh); // shadow of the lashes
+      ink(ctx, sample(lo.map(px), 40).slice(5, 34).map(([x, y]) => [x, y - 13]), 8, rgba('#ffffff', .85 * smooth(inv(.25, .8, o))), { smoothPts: false }); });
+    lashes(ctx, o, t);
     // sun band travelling across the face before waking
     const bx0 = lerp(-1700, 1500, E.inOutSine(inv(-.1, 2.6, t)));
-    ctx.globalCompositeOperation = 'soft-light'; ctx.save(); ctx.transform(1, 0, -.45, 1, 0, 0); ctx.fillStyle = lin(ctx, bx0 - 420, 0, bx0 + 420, 0, [[0, rgba('#ffd890', 0)], [.35, rgba('#ffd493', .62)], [.65, rgba('#ffd493', .62)], [1, rgba('#ffd890', 0)]]); ctx.fillRect(-3000, -1200, 6000, 2400); ctx.restore(); ctx.globalCompositeOperation = 'source-over';
-    // eyebrow
-    for (let i = 0; i < 46; i++) { const u = i / 45, x = lerp(-430, 560, u), y = -520 - 86 * Math.sin(u * Math.PI * .92) + 60 * u - 10 * o, h = 48 * Math.sin(Math.PI * (u * .9 + .08)) + 8; ink(ctx, [[x, y + h / 2], [x + 38, y - 4], [x + 78, y - h / 2 + 8 * u]], 17, '#1a2036', { n: 8, prof: v => (1 - v) ** .7 }); }
-    hair(ctx, t, .35 * hit(t, T(2), .5));
+    ctx.setTransform(B); ctx.globalCompositeOperation = 'soft-light'; ctx.save(); ctx.transform(1, 0, -.45, 1, 0, 0); ctx.fillStyle = lin(ctx, bx0 - 420, 0, bx0 + 420, 0, [[0, rgba('#ffd890', 0)], [.35, rgba('#ffd493', .62)], [.65, rgba('#ffd493', .62)], [1, rgba('#ffd890', 0)]]); ctx.fillRect(-3000, -1200, 6000, 2400); ctx.restore(); ctx.globalCompositeOperation = 'source-over';
+    hair(ctx, t); ctx.globalAlpha = .24; lashes(ctx, o, t, true); ctx.globalAlpha = 1; // her lashes stay readable through the fringe
     // pre-dawn blue that lifts as the eye opens
-    const nt = 1 - smooth(inv(.2, T(2) + .25, t)); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = rgba('#46619c', .80 * nt); ctx.fillRect(-1600, -1100, 3200, 2200); ctx.globalCompositeOperation = 'source-over';
+    const nt = 1 - smooth(inv(.2, T(2) + .25, t)); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = rgba('#4a5ba6', .80 * nt); ctx.fillRect(-1600, -1100, 3200, 2200); ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
     if (face < 1) { ctx.fillStyle = rgba('#071427', 1 - face); ctx.fillRect(-2000, -1500, 4000, 3000); }
   }
@@ -201,8 +189,8 @@ export function draw(t, target, skyTex) {
   // pupil: a hole into the next scene
   const pupil = ringPath(cx, cy, fi), vis = o > .3 ? 1 : 0, portal = E.outCubic(inv(T(3) - .03, T(3) + .50, t));
   if (vis) {
-    clip(ctx, m < 1 ? (() => { const up = lerpPts(UC, UP, o), e = new Path2D(); curvePath(up, false, .5, e); curvePath([...LO].reverse(), false, .5, e, false); e.closePath(); return m > .5 ? (() => { const q = new Path2D(); q.rect(-4000, -4000, 8000, 8000); return q; })() : e; })() : (() => { const q = new Path2D(); q.rect(-1e5, -1e5, 2e5, 2e5); return q; })(), () => {
-      ctx.fillStyle = '#040a18'; ctx.fill(pupil);
+    clip(ctx, m > .5 ? (() => { const q = new Path2D(); q.rect(-1e5, -1e5, 2e5, 2e5); return q; })() : lidPath(o), () => {
+      ctx.fillStyle = lin(ctx, 0, cy - 150, 0, cy + 170, [[0, '#040a18'], [.55, '#040a18'], [1, mixHex('#1a3f92', '#040a18', m)]]); ctx.fill(pupil);
       if (portal >= 1) { ctx.globalCompositeOperation = 'destination-out'; ctx.fill(pupil); ctx.globalCompositeOperation = 'source-over'; }
       else if (portal > 0) clip(ctx, pupil, () => { // eight blades swing away from the light
         let R = 0; for (let k = 0; k < 180; k += 6) R = Math.max(R, fi(k, k / 180 * TAU)); const r = R * 1.14 * portal, rot = -1.5 * (1 - portal), P = i => { const a = rot + i * TAU / 8; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }, hole = polyPath(Array.from({ length: 8 }, (_, i) => P(i)));
@@ -211,12 +199,11 @@ export function draw(t, target, skyTex) {
       });
       ctx.lineWidth = 9; ctx.strokeStyle = rgba('#040a18', .9); ctx.stroke(pupil);
     });
-    if (o > .3 && m < 1) { const e = new Path2D(); curvePath(lerpPts(UC, UP, o), false, .5, e); curvePath([...LO].reverse(), false, .5, e, false); e.closePath(); clip(ctx, e, () => { sight(ctx, cx, cy, fo, fi, t, 1 - m); highlights(ctx, cx, cy, t, 1 - m); }); }
+    if (o > .3 && m < 1) clip(ctx, lidPath(o), () => { sight(ctx, cx, cy, fo, fi, t, 1 - m); highlights(ctx, cx, cy, t, 1 - m); });
   }
   // --- the word
   if (t > T(3) - .2) {
-    const ox = cx - glyph.cx * gs, oy = cy - glyph.cy * gs, M = glyph.word.glyphs[0], U = glyph.word.glyphs[1], dx = -glyph.word.glyphs[1].x * gs;
-    const fly = E.inQuart(inv(T(4), T(5), t));
+    const ox = cx - glyph.cx * gs, oy = cy - glyph.cy * gs, M = glyph.word.glyphs[0], dx = -glyph.word.glyphs[1].x * gs;
     ctx.save(); ctx.translate(ox, oy); ctx.scale(gs, gs);
     const s = spring(t - T(3), 2.7, .5), im = inv(T(3) - .16, T(3), t);
     if (im > 0) { // M arrives as a smear, lands with a squash
@@ -228,7 +215,7 @@ export function draw(t, target, skyTex) {
   ctx.restore();
   // glints at the instant of opening
   const g = t - T(2);
-  if (g > 0 && g < .7) for (const [x, y, r, d] of [[1210, 300, 150, 0], [760, 430, 70, .06], [1330, 640, 60, .1]]) { const u = clamp((g - d) / .5); if (u > 0) star4(ctx, x, y, r * Math.sin(Math.PI * u) ** .7, rgba('#ffffff', .95), .15 + u * .5, .05); }
+  if (g > 0 && g < .7) for (const [x, y, r, d] of [[1210, 300, 150, 0], [760, 430, 70, .06], [1330, 640, 60, .1]]) { const u = clamp((g - d) / .5); if (u > 0) glint(ctx, x, y, r * 1.5 * Math.sin(Math.PI * u) ** .7, rgba('#ffffff', .95), .12 + u * .5); }
   return { l, S, cx: camX + (sac[0]) * S, cy: camY + sac[1] * S, m, z4 };
 }
 // horn (dấu móc) and hook (dấu hỏi) of "Ở", landing on beats 2 and 3

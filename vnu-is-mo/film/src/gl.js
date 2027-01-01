@@ -1,6 +1,6 @@
 // WebGL2 plumbing: render targets, full-screen passes, 2D ink layers, optical post stack.
 import * as THREE from 'three';
-import { W, H, clamp } from './core.js';
+import { W, H } from './core.js';
 export { THREE };
 export const G = {};
 const VS = `varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
@@ -121,7 +121,16 @@ export function post(src, p, seed, target = null) {
 // pan blur: what a fast tracking camera does to a painted background
 let DB; export function dirBlur(tex, target, dx, dy) { DB ||= mat(`uniform sampler2D t;uniform vec2 d;${NOISE}void main(){vec4 c=vec4(0);float j=h21(gl_FragCoord.xy);for(int i=0;i<18;i++){float k=(float(i)+j)/18.-.5;c+=texture2D(t,clamp(vUv+d*k,vec2(.001),vec2(.999)));}gl_FragColor=vec4(c.rgb/18.,1.);}`, { t: null, d: new THREE.Vector2() }); pass(set(DB, { t: tex, d: [dx / W, dy / H] }), target); }
 // exact shutter blur for a flat picture under a moving 2D camera. V(t) -> DOMMatrix from picture to screen
-let VB; export function viewBlur(tex, target, V, t, open = .5 / 60) {
-  VB ||= mat(`uniform sampler2D t;uniform vec3 a0,b0,a1,b1;${NOISE}void main(){vec3 p=vec3(vUv.x*${W}.,(1.-vUv.y)*${H}.,1.);vec2 q0=vec2(dot(a0,p),dot(b0,p)),q1=vec2(dot(a1,p),dot(b1,p));vec4 c=vec4(0);float j=h21(gl_FragCoord.xy);for(int i=0;i<24;i++){vec2 q=mix(q0,q1,(float(i)+j)/24.)/vec2(${W}.,${H}.);c+=texture2D(t,clamp(q,vec2(.001),vec2(.999)));}gl_FragColor=c/24.;}`, { t: null, a0: new THREE.Vector3(), b0: new THREE.Vector3(), a1: new THREE.Vector3(), b1: new THREE.Vector3() }, OVER);
-  const N = V(t), m = d => N.multiply(V(t + d).inverse()), A = m(-open / 2), B = m(open / 2); pass(set(VB, { t: tex, a0: [A.a, A.c, A.e], b0: [A.b, A.d, A.f], a1: [B.a, B.c, B.e], b1: [B.b, B.d, B.f] }), target);
+let VB; // a cut-out edge: the silhouette of a premultiplied picture, grown by r pixels
+let HL; export function halo(tex, target, r, col) { HL ||= mat(`uniform sampler2D t;uniform float r;uniform vec3 c;void main(){float a=0.;for(int i=0;i<28;i++){float q=float(i)*.2243995;vec2 d=vec2(cos(q),sin(q))/vec2(${W}.,${H}.);a=max(a,max(texture2D(t,vUv+d*r).a,texture2D(t,vUv+d*r*.55).a));}a=max(a,texture2D(t,vUv).a);a=smoothstep(.25,.75,a);gl_FragColor=vec4(c*a,a);}`, { t: null, r: 8, c: new THREE.Vector3() }, OVER); HL.uniforms.c.value.set(...col); pass(set(HL, { t: tex, r }), target); }
+export function viewBlur(tex, target, V, t, open = .5 / 60, flip = false) { // flip: the picture is a render target, not a 2D layer
+  VB ||= mat(`uniform sampler2D t;uniform vec3 a0,b0,a1,b1;uniform float f;${NOISE}void main(){vec3 p=vec3(vUv.x*${W}.,(1.-vUv.y)*${H}.,1.);vec2 q0=vec2(dot(a0,p),dot(b0,p)),q1=vec2(dot(a1,p),dot(b1,p));vec4 c=vec4(0);float j=h21(gl_FragCoord.xy);for(int i=0;i<24;i++){vec2 q=mix(q0,q1,(float(i)+j)/24.)/vec2(${W}.,${H}.);if(f>.5)q.y=1.-q.y;c+=texture2D(t,clamp(q,vec2(.001),vec2(.999)));}gl_FragColor=c/24.;}`, { t: null, f: 0, a0: new THREE.Vector3(), b0: new THREE.Vector3(), a1: new THREE.Vector3(), b1: new THREE.Vector3() }, OVER);
+  const N = V(t), m = d => N.multiply(V(t + d).inverse()), A = m(-open / 2), B = m(open / 2); pass(set(VB, { t: tex, f: +flip, a0: [A.a, A.c, A.e], b0: [A.b, A.d, A.f], a1: [B.a, B.c, B.e], b1: [B.b, B.d, B.f] }), target);
 }
+// out of focus: a wide, clean blur at quarter size, laid back over the picture. r in pixels
+let SO; export function soft(tex, target, r) {
+  SO ||= { m: mat(`uniform sampler2D t;uniform vec2 d;void main(){vec4 c=texture2D(t,vUv);float w=1.;for(int i=1;i<=11;i++){float k=float(i)/11.,g=exp(-k*k*2.6);c+=(texture2D(t,vUv+d*k)+texture2D(t,vUv-d*k))*g;w+=2.*g;}gl_FragColor=c/w;}`, { t: null, d: new THREE.Vector2() }), x: mat(`uniform sampler2D a,b;uniform float k;void main(){gl_FragColor=mix(texture2D(a,vUv),texture2D(b,vUv),k);}`, { a: null, b: null, k: 1 }), q: [0, 1].map(() => rt(W / 4, H / 4)) };
+  const [a, b] = SO.q, s = Math.max(r, 5) * 1.6; pass(set(SO.m, { t: tex, d: [5 / W, 0] }), a); pass(set(SO.m, { t: a.texture, d: [0, 5 / H] }), b);
+  for (const k of [1, .45]) { pass(set(SO.m, { t: b.texture, d: [s * k / W, 0] }), a); pass(set(SO.m, { t: a.texture, d: [0, s * k / H] }), b); } pass(set(SO.x, { a: tex, b: b.texture, k: clamp01(r / 5) }), target);
+}
+const clamp01 = x => Math.min(1, Math.max(0, x));
